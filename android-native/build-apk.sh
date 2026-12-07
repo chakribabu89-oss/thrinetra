@@ -11,7 +11,7 @@ BUILD="${THRINETRA_NATIVE_BUILD:-$HOME/.cache/thrinetra-native-build}"
 KOTLIN_HOME="${KOTLIN_HOME:-$HOME/.cache/kotlin-compiler}"
 BT="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-35/android.jar"
-APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.1-debug.apk"
+APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.2-debug.apk"
 API_URL="${THRINETRA_API_URL:-https://thrinetra.onrender.com/api}"
 KOTLINC="$KOTLIN_HOME/bin/kotlinc"
 KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
@@ -48,8 +48,8 @@ EOF
   --min-sdk-version 26 \
   --target-sdk-version 35 \
   --auto-add-overlay \
-  --version-code 3 \
-  --version-name 0.2.1
+  --version-code 4 \
+  --version-name 0.2.2
 
 echo "[3/8] Compiling framework-only Java safety core"
 find "$ROOT/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.txt"

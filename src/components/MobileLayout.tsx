@@ -1,18 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { BatteryFull, Bell, BookOpen, Grid2X2, Home, LockKeyhole, ShieldCheck, Signal, Wifi, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, Grid2X2, Home, LockKeyhole, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useApp } from '../context/AppContext';
 import { BrandLockup, TrinetraMark } from './Brand';
-
-export function StatusBar() {
-  return (
-    <div className="status-bar">
-      <span>9:41</span>
-      <div className="status-icons"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></div>
-    </div>
-  );
-}
 
 export function ScreenHeader({ title, subtitle, action, back = false }: { title: string; subtitle?: string; action?: ReactNode; back?: boolean }) {
   return (
@@ -83,7 +74,6 @@ export function MobileLayout({ children }: { children: ReactNode }) {
       <div className="app-device-wrap">
         <PhoneFrame>
           <div className="mobile-app">
-            <StatusBar />
             <AnimatePresence mode="wait">
               <motion.main
                 key={location.pathname}

@@ -151,7 +151,6 @@
   .phone-screen { border-radius: 0; }
   .phone-speaker { display: none; }
   .mobile-app { height: 100dvh; }
-  .status-bar { height: calc(38px + env(safe-area-inset-top)); padding-top: calc(12px + env(safe-area-inset-top)); }
   .screen { padding: 8px 16px 26px; }
   .bottom-nav { height: calc(66px + env(safe-area-inset-bottom)); }
   .modal-backdrop { padding: 12px; align-items: flex-end; }

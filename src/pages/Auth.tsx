@@ -1,4 +1,4 @@
-import { BatteryFull, Eye, EyeOff, KeyRound, LockKeyhole, Mail, MapPin, ShieldCheck, ShieldHalf, Signal, UserRound, Wifi } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, LockKeyhole, Mail, MapPin, ShieldCheck, ShieldHalf, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TrinetraMark } from '../components/Brand';
@@ -21,7 +21,6 @@ export function AuthShell({ children, mode }: { children: React.ReactNode; mode:
   return (
     <div className={`auth-page auth-exact ${isApp ? 'auth-in-app' : ''}`}>
       <div className="auth-phone">
-        <div className="auth-statusbar" aria-hidden="true"><span>9:30</span><div><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></div></div>
         <section className="auth-form-side">
           {!isApp && <Link to="/" className="auth-back">← Back to website</Link>}
           <div className="auth-form-wrap">

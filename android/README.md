@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.1 is a Kotlin launcher around the complete responsive THRINETRA client plus the existing framework-only native safety core.
+The Android app is in [`../android-native`](../android-native). Version 0.2.2 is a Kotlin launcher around the complete responsive THRINETRA client plus the existing framework-only native safety core.
 
 ## What appears on the phone
 
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.1-debug.apk`.
+Output: `public/downloads/THRINETRA-0.2.2-debug.apk`.
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -52,7 +52,7 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.1; Android will otherwise reject the update with “App not installed.” Version 0.2.1 and later builds from this workspace use the persistent key above.
+The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.2; Android will otherwise reject the update with “App not installed.” Version 0.2.2 and later builds from this workspace use the persistent key above.
 
 ## Not yet production-complete
 

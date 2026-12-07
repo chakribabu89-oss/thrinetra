@@ -50,7 +50,7 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./android-native/build-apk.sh
 ```
 
-The signed test build is written to `public/downloads/THRINETRA-0.2.1-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client, while the native Java safety core provides SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
+The signed test build is written to `public/downloads/THRINETRA-0.2.2-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client, while the native Java safety core provides SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
 
 ### Demo registration key
 

@@ -10,8 +10,6 @@
 .app-device-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 34px 20px; }
 .device-caption { margin-top: 18px; color: var(--muted-2); font-size: 9px; letter-spacing: .06em; }
 .mobile-app { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #071a33, #06162b); }
-.status-bar { position: relative; z-index: 20; height: 42px; padding: 13px 22px 0; display: flex; align-items: flex-start; justify-content: space-between; color: #e7eef8; font-size: 10px; font-weight: 750; flex-shrink: 0; }
-.status-icons { display: flex; align-items: center; gap: 4px; }
 .app-content { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .app-content::-webkit-scrollbar { display: none; }
 .screen { min-height: 100%; padding: 10px 17px 28px; }
