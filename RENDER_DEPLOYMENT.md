@@ -61,11 +61,25 @@ When prompted, set:
 
 ### `DATABASE_URL`
 
-Use your Neon pooled PostgreSQL connection string:
+Use your Neon **pooled** PostgreSQL connection string. Its host contains `-pooler`:
 
 ```text
-postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require&channel_binding=require
+postgresql://USER:PASSWORD@ENDPOINT-pooler.REGION.aws.neon.tech/DATABASE?sslmode=require&channel_binding=require
 ```
+
+The running application uses this pooled connection.
+
+### `DATABASE_URL_UNPOOLED`
+
+Use the matching Neon **direct/unpooled** PostgreSQL connection string. Its host does not contain `-pooler`:
+
+```text
+postgresql://USER:PASSWORD@ENDPOINT.REGION.aws.neon.tech/DATABASE?sslmode=require&channel_binding=require
+```
+
+Prisma migrations use this direct connection because Neon's transaction pooler cannot hold the session-level advisory lock required by Prisma Migrate.
+
+In Neon, open **Connect**, turn **Connection pooling** off, and copy the second connection string.
 
 ### `ADMIN_PASSWORD`
 
@@ -78,15 +92,17 @@ Choose a long, unique password.
 Build:
 
 ```bash
-npm install
+npm ci --include=dev
 npm run build
 cd server
-npm install
+npm ci --include=dev
 npx prisma generate
-npx prisma migrate deploy
+node scripts/prisma-migrate-render.mjs
 npm run seed
 npm run build
 ```
+
+`--include=dev` is required because `NODE_ENV=production` is set on Render, while the build still needs Vite, TypeScript, Prisma CLI and `tsx`.
 
 Start:
 
@@ -173,8 +189,11 @@ Expected:
 Check Render build logs and confirm:
 
 - `DATABASE_URL` is the Neon pooled connection string.
-- The password contains no Markdown or `mailto:` formatting.
+- `DATABASE_URL_UNPOOLED` is the matching direct connection string.
+- Neither password contains Markdown or `mailto:` formatting.
 - The database is reachable from Render's region.
+
+A typical pooled-connection migration failure is `P1002` while trying to acquire a PostgreSQL advisory lock. Use the unpooled URL for migrations.
 
 ### Admin login failed
 
