@@ -1,11 +1,11 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.0 is a Kotlin launcher around the complete responsive THRINETRA client plus the existing framework-only native safety core.
+The Android app is in [`../android-native`](../android-native). Version 0.2.1 is a Kotlin launcher around the complete responsive THRINETRA client plus the existing framework-only native safety core.
 
 ## What appears on the phone
 
-- The launcher opens `https://thrinetra.onrender.com/` in a secured WebView.
-- Home, login, member screens, reports, Red Flag Board, contacts, officers, profile, support and admin routes are therefore the same screens as the deployed website.
+- The launcher opens `https://thrinetra.onrender.com/login?source=app` in a secured WebView, so the public website landing/instructions are skipped.
+- Login and create-account appear first; after authentication, home, reports, Red Flag Board, contacts, officers, profile, support and admin routes are the same screens as the deployed website.
 - A floating native **SOS** button opens the protection screen from any web screen.
 - The native protection screen retains voice-listener onboarding, SMS/GPS SOS, retries, permissions, public helplines and the home-screen widget.
 - Android back navigation follows WebView history before leaving the app.
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.0-debug.apk`.
+Output: `public/downloads/THRINETRA-0.2.1-debug.apk`.
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -52,7 +52,7 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.0; Android will otherwise reject the update with “App not installed.” Version 0.2.0 and later builds from this workspace use the persistent key above.
+The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.1; Android will otherwise reject the update with “App not installed.” Version 0.2.1 and later builds from this workspace use the persistent key above.
 
 ## Not yet production-complete
 

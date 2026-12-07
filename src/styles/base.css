@@ -97,8 +97,10 @@ button { color: inherit; }
 .text-button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--gold); font-size: 12px; font-weight: 700; padding: 0; }
 .text-link { display: inline-flex; align-items: center; gap: 8px; color: var(--gold-light); font-size: 14px; font-weight: 700; }
 
+.trinetra-mark { display: block; flex: 0 0 auto; object-fit: contain; border-radius: 22%; }
 .brand-lockup { display: inline-flex; align-items: center; gap: 11px; color: var(--navy-900); }
-.brand-symbol { color: var(--gold-dark); display: flex; }
+.brand-symbol { display: flex; line-height: 0; }
+.brand-symbol .trinetra-mark { box-shadow: 0 7px 20px rgba(0, 0, 0, .24); }
 .brand-type { display: flex; flex-direction: column; gap: 3px; }
 .brand-type strong { font-size: 21px; line-height: 1; letter-spacing: .11em; font-weight: 850; }
 .brand-type small { font-size: 7px; letter-spacing: .17em; font-weight: 750; color: var(--muted-2); }

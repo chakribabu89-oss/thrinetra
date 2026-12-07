@@ -83,7 +83,7 @@
   .header-inner { min-height: 72px; }
   .brand-type strong { font-size: 17px; }
   .brand-type small { font-size: 5.5px; }
-  .brand-symbol svg { width: 36px; height: 36px; }
+  .brand-symbol .trinetra-mark { width: 36px; height: 36px; }
   .header-actions .button { min-height: 36px; padding: 0 11px; font-size: 10px; }
   .hero-section { padding-top: 112px; }
   .hero-kicker { font-size: 7px; letter-spacing: .08em; }

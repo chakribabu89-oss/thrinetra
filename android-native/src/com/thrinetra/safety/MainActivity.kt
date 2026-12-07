@@ -31,7 +31,7 @@ class MainActivity : Activity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
-    private val websiteUrl = "https://thrinetra.onrender.com/"
+    private val websiteUrl = "https://thrinetra.onrender.com/login?source=app"
     private val locationRequest = 210
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,6 +107,20 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 view.visibility = View.VISIBLE
+                if (url.contains("/login?source=app")) {
+                    view.evaluateJavascript(
+                        """
+                        (function () {
+                          try {
+                            if (sessionStorage.getItem('thrinetra:member-session')) {
+                              window.location.replace('/app/home');
+                            }
+                          } catch (_) {}
+                        })();
+                        """.trimIndent(),
+                        null
+                    )
+                }
             }
         }
 

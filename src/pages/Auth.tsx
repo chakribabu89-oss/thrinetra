@@ -6,13 +6,24 @@ import { Modal } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { metroLines, type MetroLine } from '../data';
 
+function isAppAuthMode() {
+  try {
+    const fromQuery = new URLSearchParams(window.location.search).get('source') === 'app';
+    if (fromQuery) localStorage.setItem('thrinetra:app-mode', '1');
+    return fromQuery || localStorage.getItem('thrinetra:app-mode') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function AuthShell({ children, mode }: { children: React.ReactNode; mode: 'login' | 'register' }) {
+  const isApp = isAppAuthMode();
   return (
-    <div className="auth-page auth-exact">
+    <div className={`auth-page auth-exact ${isApp ? 'auth-in-app' : ''}`}>
       <div className="auth-phone">
         <div className="auth-statusbar" aria-hidden="true"><span>9:30</span><div><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></div></div>
         <section className="auth-form-side">
-          <Link to="/" className="auth-back">← Back to website</Link>
+          {!isApp && <Link to="/" className="auth-back">← Back to website</Link>}
           <div className="auth-form-wrap">
             <div className="auth-emblem"><TrinetraMark size={66} /></div>
             <span className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'JOIN THE NETWORK'}</span>
@@ -45,6 +56,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const { login } = useApp();
   const navigate = useNavigate();
+  const appSuffix = isAppAuthMode() ? '?source=app' : '';
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,7 +81,7 @@ export function LoginPage() {
         {error && <div className="form-error" role="alert">{error}</div>}
         <button className="button button-primary button-full auth-submit" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Login'}</button>
         <button type="button" className="auth-forgot" onClick={() => setForgotOpen(true)}>Forgot Password?</button>
-        <p className="auth-switch">New to THRINETRA? <Link to="/register">Create an account</Link></p>
+        <p className="auth-switch">New to THRINETRA? <Link to={`/register${appSuffix}`}>Create an account</Link></p>
       </form>
       <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title="Reset your password">
         <p className="form-help">In production, a single-use reset link is sent to your registered contact method. This demo does not send email.</p>
@@ -91,6 +103,7 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const { register } = useApp();
   const navigate = useNavigate();
+  const appSuffix = isAppAuthMode() ? '?source=app' : '';
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -121,7 +134,7 @@ export function RegisterPage() {
         {error && <div className="form-error">{error}</div>}
         <button className="button button-primary button-full auth-submit" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create Account'}</button>
         <div className="auth-divider"><span>or</span></div>
-        <p className="auth-switch">Already have an account? <Link to="/login">Login</Link></p>
+        <p className="auth-switch">Already have an account? <Link to={`/login${appSuffix}`}>Login</Link></p>
       </form>
       <div className="auth-security-note"><ShieldCheck size={15} /><span>Invitation-only · Administrator verification required</span></div>
     </AuthShell>
