@@ -29,7 +29,7 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
         <div className="notice notice-gold"><ShieldAlert size={18} /><span><strong>Test build, not a production safety service.</strong> No physical-device test has been completed in this workspace. Android may ask you to allow installation from your browser. Do not rely on this APK until SMS, GPS, locked-screen and battery behaviour pass real-device drills.</span></div>
         <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.2-debug.apk" download>Download Android APK</a>
         <a className="button button-secondary button-full" href="/THRINETRA_BUILD_GUIDE.md" download><FileText size={17} /> Download build, permission & hosting guide</a>
-        <p className="install-hash">SHA-256: <code>dc9112b0212ff7aeb55ab1eb66ad03db8cd071ed5e291d044745b623377e3149</code></p>
+        <p className="install-hash">SHA-256: <code>d013fe6709031c9d7b9d0913807bf6ff7da598e6c76a76357fdcbce164c4a73d</code></p>
       </Modal>
     </>
   );

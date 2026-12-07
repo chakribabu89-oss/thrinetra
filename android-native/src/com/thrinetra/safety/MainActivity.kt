@@ -107,6 +107,20 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 view.visibility = View.VISIBLE
+                view.evaluateJavascript(
+                    """
+                    (function () {
+                      var id = 'thrinetra-native-hide-statusbar';
+                      if (!document.getElementById(id)) {
+                        var style = document.createElement('style');
+                        style.id = id;
+                        style.textContent = '.status-bar,.auth-statusbar{display:none!important;height:0!important;padding:0!important;margin:0!important;}';
+                        document.head.appendChild(style);
+                      }
+                    })();
+                    """.trimIndent(),
+                    null
+                )
                 if (url.contains("/login?source=app")) {
                     view.evaluateJavascript(
                         """
