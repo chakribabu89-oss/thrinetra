@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  VERIFIED
+  DEACTIVATED
+}
+
+enum Shift {
+  A_SHIFT
+  B_SHIFT
+  C_SHIFT
+}
+
+enum OfficerCategory {
+  EMERGENCY
+  WORKPLACE
+  SEXUAL_HARASSMENT
+  MISCONDUCT
+}
+
+model User {
+  id               String         @id @default(cuid())
+  username         String         @unique
+  passwordHash     String
+  role             Role           @default(MEMBER)
+  status           AccountStatus  @default(PENDING)
+  metroLine        String
+  shift            Shift          @default(B_SHIFT)
+  invitedById      String?
+  invitedBy        User?          @relation("Invitations", fields: [invitedById], references: [id])
+  invitedMembers   User[]         @relation("Invitations")
+  latitude         Float?
+  longitude        Float?
+  locationSharedAt DateTime?
+  nearbyVisibility Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  contacts       Contact[]
+  activationKeys ActivationKey[] @relation("KeyCreator")
+  usedKeys       ActivationKey[] @relation("KeyUser")
+  reports        Report[]        @relation("ReportAuthor")
+  votes          Vote[]
+  comments       Comment[]
+  sosEvents      SosEvent[]
+  auditLogs      AuditLog[]
+}
+
+model Contact {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  relationship String?
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ActivationKey {
+  id         String    @id @default(cuid())
+  key        String    @unique
+  createdById String
+  createdBy  User      @relation("KeyCreator", fields: [createdById], references: [id])
+  expiresAt  DateTime
+  usedAt     DateTime?
+  usedById   String?   @unique
+  usedBy     User?     @relation("KeyUser", fields: [usedById], references: [id])
+  createdAt  DateTime  @default(now())
+
+  @@index([createdById])
+}
+
+model Report {
+  id        String    @id @default(cuid())
+  authorId  String
+  author    User      @relation("ReportAuthor", fields: [authorId], references: [id])
+  person    String
+  role      String?
+  metroLine String
+  reason    String
+  escalated Boolean   @default(false)
+  flagged   Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  votes    Vote[]
+  comments Comment[]
+
+  @@index([createdAt])
+}
+
+model Vote {
+  id       String @id @default(cuid())
+  reportId String
+  report   Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([reportId, userId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([reportId])
+}
+
+model Officer {
+  id         String          @id @default(cuid())
+  name       String
+  rank       String
+  unit       String
+  designation String
+  category   OfficerCategory
+  phone      String
+  email      String
+  verifiedAt DateTime
+  active     Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model SosEvent {
+  id                 String   @id @default(cuid())
+  clientEventId      String?
+  userId             String
+  user               User     @relation(fields: [userId], references: [id])
+  status             String   @default("RECEIVED")
+  latitude           Float?
+  longitude          Float?
+  accuracy           Float?
+  station            String?
+  message            String?
+  triggerSource      String?
+  triggeredAt        DateTime?
+  smsHandedToCarrier Boolean  @default(false)
+  contacted          Int      @default(0)
+  confirmed          Int      @default(0)
+  createdAt          DateTime @default(now())
+
+  @@index([userId])
+  @@unique([userId, clientEventId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -1,0 +1,18 @@
+{
+  "name": "THRINETRA — CISF Women Safety Network",
+  "short_name": "THRINETRA",
+  "description": "A secure safety and support network for CISF women personnel.",
+  "start_url": "/app/home",
+  "display": "standalone",
+  "background_color": "#071a33",
+  "theme_color": "#071a33",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/assets/thrinetra-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

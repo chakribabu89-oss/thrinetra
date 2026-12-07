@@ -1,0 +1,19 @@
+<resources>
+    <style name="SectionTitle">
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#FFFFFF</item><item name="android:textSize">15sp</item><item name="android:textStyle">bold</item>
+    </style>
+    <style name="SectionSubtitle">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">3dp</item><item name="android:textColor">#93A5BE</item><item name="android:textSize">10sp</item>
+    </style>
+    <style name="PermissionText">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">9dp</item><item name="android:textColor">#C7D4E5</item><item name="android:textSize">11sp</item>
+    </style>
+    <style name="HelplineButton">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">44dp</item>
+        <item name="android:layout_marginTop">6dp</item><item name="android:background">@drawable/button_blue_background</item>
+        <item name="android:textColor">#F1D77D</item><item name="android:textSize">12sp</item><item name="android:textStyle">bold</item>
+    </style>
+</resources>

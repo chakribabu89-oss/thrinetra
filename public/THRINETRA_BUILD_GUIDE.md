@@ -1,0 +1,291 @@
+# THRINETRA — Build, Permission, Hosting & Release Guide
+
+THRINETRA is a concept safety network for CISF women personnel. This repository contains an interactive web prototype, an Express/PostgreSQL API starter, and a signed native Android **test APK** for the safety-critical core.
+
+> **Status:** the APK builds and its signature/manifest are validated, but no physical phone was attached to this workspace. SMS, GPS, recognition, locked-screen behaviour and OEM battery restrictions still require real-device drills. This is not an official CISF application and must not be represented as a production emergency service.
+
+## 1. What is implemented
+
+| Layer | Delivered |
+|---|---|
+| Public website | Instructions, safety rules, privacy/terms, verified public contacts and actual APK download |
+| Web prototype | Invitation demo, profile, shifts, contacts, SOS simulation, nearby network, WebRTC call UI, Red Flag Board, officer/public-contact directory and admin dashboard |
+| PWA | Installable app-like shell; it cannot replace native SMS or background microphone access |
+| API | Express, TypeScript, JWT, bcrypt, Zod, Socket.IO and Prisma/PostgreSQL models |
+| Native Android test APK | Java/XML safety core: consent onboarding, exact runtime permissions, foreground voice recognition, GPS link, direct SMS to up to four contacts, backend receipt queue, full-screen warning, 112 dialer and home-screen widget |
+| Hosting | Render Blueprint plus GitHub and managed PostgreSQL instructions |
+
+The original workflow named Kotlin/Jetpack Compose. This test APK deliberately uses **framework-only Java and XML** with a direct `aapt2 → javac → d8 → zipalign → apksigner` build. That removes Gradle/Kotlin/Compose/AndroidX downloads, fixes the repeated Gradle cache failures, and keeps the APK at about 50 KB. It is not a WebView wrapper.
+
+The native APK currently implements the **safety core**, not every web-prototype module. Nearby matching, WebRTC, station SQLite data, reporting and admin screens still require production native implementation or an approved architecture decision.
+
+## 2. Web prototype
+
+Requirements: Node.js 20+ and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Routes:
+
+- `/` — public website and APK download
+- `/login`, `/register` — onboarding screens
+- `/app/home`, `/app/contacts`, `/app/safety` — app prototype
+- `/app/nearby`, `/app/reports`, `/app/officers` — network and support concepts
+- `/admin` — admin dashboard demo
+
+Demo registration key: `THRIN-2026`.
+
+Demo actions use browser storage. They do not send real SMS, emergency alerts or official complaints.
+
+## 3. API and database
+
+Requirements: Node.js 20+, PostgreSQL 14+.
+
+```bash
+cd server
+npm install
+cp .env.example .env
+npx prisma generate
+npx prisma migrate deploy
+npm run seed
+npm run dev
+```
+
+A complete baseline migration is committed under `server/prisma/migrations/20261207000000_init`; it includes the native SOS receipt fields. Use `migrate deploy` for repeatable staging/production setup.
+
+Health check:
+
+```text
+GET /api/health
+```
+
+`POST /api/sos` accepts the native payload:
+
+```json
+{
+  "eventId": "a UUID generated on the device",
+  "triggeredAt": "2026-12-07T04:17:00Z",
+  "message": "THRINETRA SOS ...",
+  "triggerSource": "voice",
+  "latitude": 28.6139,
+  "longitude": 77.2090,
+  "accuracy": 18.0,
+  "smsHandedToCarrier": true
+}
+```
+
+`eventId` makes retries idempotent. A server response means **server receipt only**. It does not prove that a trusted contact or any authority received or read an alert. The server never claims otherwise.
+
+## 4. Build the native Android test APK
+
+Requirements:
+
+- JDK 17+ with `javac`
+- Android SDK Platform 35 and Build Tools 35.0.0
+- `zip` and `keytool`
+- Bash
+
+Keep the SDK and build intermediates outside the saved workspace:
+
+```bash
+export ANDROID_HOME="$HOME/.cache/android-sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+./android-native/build-apk.sh
+```
+
+Output:
+
+```text
+public/downloads/THRINETRA-0.1.0-debug.apk
+```
+
+The script uses no Gradle, Kotlin, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
+
+```text
+$HOME/.cache/thrinetra-native-build
+```
+
+To point the app at another HTTPS API:
+
+```bash
+THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.sh
+```
+
+`BuildConfig.API_BASE_URL` is generated at build time. Do not put passwords, JWT secrets or database credentials in the APK.
+
+### Debug signing limitation
+
+The included APK is signed with a locally generated **debug key**. It is suitable for controlled testing only. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+
+## 5. Install on a physical Android device
+
+1. Copy `THRINETRA-0.1.0-debug.apk` to the phone, or connect it with USB debugging.
+2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
+3. Install it. This is a direct test build, not a Google Play release.
+4. Open THRINETRA and enter at least one trusted contact number.
+5. Tap **Grant required permissions** and read the consent screen.
+6. Grant the permissions listed below. Android will not grant all of them in one dialog.
+7. For location, select **Allow all the time** when Android presents the background-location choice.
+8. Open **battery settings** from the app and disable battery optimisation for THRINETRA.
+9. On Xiaomi/Redmi, Oppo, Vivo, Huawei, Samsung and other OEMs, also enable **Auto-start**, allow background activity, and lock THRINETRA in Recents where required.
+10. Add the widget: **Add home-screen widget** → confirm, or long-press the home screen → Widgets → THRINETRA.
+11. Run the drills in section 8 before relying on it.
+
+Example USB install:
+
+```bash
+adb install -r public/downloads/THRINETRA-0.1.0-debug.apk
+adb shell am start -n com.thrinetra.safety/.MainActivity
+```
+
+Do not use a production/personal emergency contact for the first drill. Use consenting test recipients.
+
+## 6. Exact Android permissions
+
+Sensitive permissions are requested at runtime with a rationale. Normal permissions are declared in the manifest and granted at install time.
+
+| Permission | Type | Why it is needed / limitation |
+|---|---|---|
+| `RECORD_AUDIO` | Runtime dangerous | System speech recognition while protection is enabled. THRINETRA does not save or upload audio; the Android recognition provider may process it. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS. Location is not continuously uploaded by this test app. |
+| `ACCESS_BACKGROUND_LOCATION` | Separate runtime/settings flow on Android 10+ | Allows location access while the phone is locked. User must choose **Allow all the time**. |
+| `SEND_SMS` | Runtime dangerous, policy-restricted | Send SOS directly to trusted contacts without internet. Google Play generally restricts this permission; direct APK/enterprise distribution and carrier behaviour must be reviewed. |
+| `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification and emergency warning. |
+| `BLUETOOTH_CONNECT` | Runtime on Android 12+ | Requested only because some device speech-recognition implementations require Nearby Devices access. THRINETRA does not scan for or connect to Bluetooth devices. |
+| `FOREGROUND_SERVICE` | Normal | Run the visible safety listener. |
+| `FOREGROUND_SERVICE_MICROPHONE` | Normal / Android 14+ | Declare microphone foreground-service use. |
+| `FOREGROUND_SERVICE_LOCATION` | Normal / Android 14+ | Declare location foreground-service use while the safety listener is active. |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Normal | Optional backend SOS receipt and network status. SMS remains the offline path. |
+| `RECEIVE_BOOT_COMPLETED` | Normal | Best-effort listener restart after reboot. Android/OEM policy may still block it. |
+| `WAKE_LOCK` | Normal | Keep recognition alive while the foreground listener is active. This has a battery cost. |
+| `VIBRATE` | Normal | Emergency warning feedback. |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Special settings flow | Ask the user to exempt THRINETRA from battery optimisation. Not a silent bypass. |
+| `USE_FULL_SCREEN_INTENT` | Normal with Android 14+ behaviour restriction | Request a full-screen warning. Android may deny full-screen intent to apps that are not approved alarms/calling apps; the notification fallback remains. |
+
+Not requested: camera, contacts access, read SMS, call log, `CALL_PHONE`, or background continuous location upload. The 112 button uses `ACTION_DIAL`; the user confirms the call.
+
+## 7. Voice trigger, SOS and battery behaviour
+
+### Current design
+
+- The app runs a foreground service with an ongoing low-priority notification.
+- It uses Android's `SpeechRecognizer`, restarts recognition after results/errors, and matches the configured phrase case-insensitively.
+- Recognition uses the device's default recognition language. A short, distinct phrase such as “Help Help Help” is recommended.
+- When the phrase matches, the service dispatches SOS directly, then tries to open the warning activity and show a high-priority notification.
+- SOS waits up to 20 seconds for a location fix, uses the freshest cached fix when available, then sends SMS to up to four trusted contacts.
+- The SMS includes the member-entered name, a Maps link when available, trigger time and a request to reply.
+- Duplicate triggers are suppressed for 30 seconds.
+- A durable local queue retries server receipts. SMS is **never automatically re-sent** by the retry worker, avoiding duplicate panic messages.
+- Manual and widget SOS open a confirmation screen. Voice SOS is automatic after recognition.
+- The widget shows protection status, opens controls and exposes SOS.
+
+### Honest limitations
+
+No Android app can promise literal uninterrupted 24/7 microphone listening or zero battery use. Doze, OEM battery managers, force-stop, missing recognition services, offline recognition, revoked permissions, reboot, thermal limits and no cellular service can interrupt it. A partial wake lock and repeated recognition sessions consume battery. The current implementation is a resilient best-effort design, not a guaranteed hotword detector.
+
+The Android recognition provider may use network services and has its own privacy terms. Obtain organizational approval before deployment. A dedicated low-power hotword/always-on DSP design would require device-specific integration and a separate security/privacy review.
+
+## 8. Mandatory physical-device drills
+
+Use consenting test recipients and record results for every supported device/OS/carrier:
+
+1. **Fresh install:** verify every permission prompt and denied-permission recovery.
+2. **Voice:** say the phrase with the screen off and locked; verify SMS and warning behaviour.
+3. **False positives:** play the phrase from TV/radio and verify the 30-second duplicate guard.
+4. **SMS:** verify actual receipt on different carriers; distinguish “handed to carrier” from “received”.
+5. **No data + SMS:** enable airplane mode with cellular/SMS available where supported and test delivery.
+6. **No data + no SMS:** verify the app clearly cannot deliver and still offers 112.
+7. **GPS:** test outdoors, indoors, underground, at interchanges and with location disabled.
+8. **Background location:** revoke it and verify the UI warns rather than claiming protection.
+9. **Battery/OEM:** reboot, force-stop, enable battery saver, lock the app and leave the phone idle.
+10. **Recognition failure:** disable network/recognition service and verify recovery or an honest stopped state.
+11. **Backend:** test token expiry, invalid token, lost response and idempotent retry.
+12. **Widget:** add, resize, tap SOS, confirm and close safely.
+13. **112:** verify the dialer opens with `112` and does not place the call automatically.
+14. **Privacy:** confirm no audio files are created and no location is sent without SOS/token.
+
+## 9. Official contacts and named officers
+
+Only authorized public contacts are included:
+
+- Emergency: **112**
+- CISF Unit DMRC 24×7 helpline: **155655**
+- DMRC 24×7 helpline: **155370**
+- Women Helpline: **1091**
+- Delhi Police Metro: **1511**
+- CISF HQ public feedback/PRO: **dcpro@cisf.gov.in**
+
+Sources:
+
+- DMRC official contact list: <https://backend.delhimetrorail.com/documents/1039/Important_Contacts_and_Links_25_june_2021.pdf>
+- CISF official X post confirming Metro helplines: <https://x.com/CISFHQrs/status/1141247088757313538>
+- CISF official public feedback page: <https://www.cisf.gov.in/feedback_hindi.php>
+
+No authorized source was found for named senior women CISF officers' mobile numbers or Internal Committee emails. Those fields are intentionally **not invented**. An authorized CISF administrator must supply, verify and maintain them before launch. Re-verify all public numbers and source dates immediately before release.
+
+## 10. Production database requirements
+
+For development, Render/Neon/Supabase free tiers are acceptable. For production:
+
+- Managed PostgreSQL 14+ with automated encrypted backups and point-in-time recovery.
+- A private database network/VPC where available; TLS required.
+- Separate development, staging and production databases.
+- Least-privilege database users; never use the owner/superuser for the app.
+- Connection pooling appropriate for the hosting plan.
+- Migration command in a controlled deployment job: `npx prisma migrate deploy`.
+- Tested restore procedure, retention policy and monitored disk/connection usage.
+- Audit-log retention and access controls appropriate to safety reports.
+- Documented incident response, breach notification and data-deletion process.
+
+Free tiers can pause, evict or limit connections. They are not sufficient for unmonitored safety-critical production.
+
+## 11. Keys, secrets and GitHub setup
+
+Required secrets/configuration:
+
+| Name | Where | Purpose |
+|---|---|---|
+| `DATABASE_URL` | API secret | PostgreSQL connection string; include TLS parameters required by provider |
+| `JWT_SECRET` | API secret | At least 32 random bytes; rotate with a deliberate session-revocation plan |
+| `JWT_EXPIRES_IN` | API environment | Prototype default `7d`; production should use shorter mobile sessions plus refresh/revocation |
+| `CLIENT_ORIGIN` | API environment | Exact HTTPS frontend origin |
+| `VITE_API_URL` | Frontend build environment | Public API URL ending in `/api`; never a secret |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | API secrets | Replace seeded demo credentials before first real login |
+| Release keystore + passwords | Protected CI/secret store | APK signing; never in Git or the APK |
+| TURN credentials | Server secret store | Required for reliable WebRTC across NAT; STUN alone is insufficient |
+
+Never commit `.env`, private keys, release keystores, database dumps, real member data or officer personal contact lists. `.gitignore` covers common local files, but secret scanning and repository access controls are still required.
+
+### GitHub → Render
+
+1. Create a private GitHub repository and push the project.
+2. Enable branch protection, required reviews and secret scanning.
+3. In Render, choose **New → Blueprint** and select the repository.
+4. Render reads `render.yaml`.
+5. Add `DATABASE_URL`, `ADMIN_PASSWORD`, `CLIENT_ORIGIN` and `VITE_API_URL` when prompted. Let Render generate `JWT_SECRET` or provide a strong managed secret.
+6. Deploy the API and static frontend.
+7. Run `npm --prefix server run prisma:migrate` against the production database from a trusted environment.
+8. Seed only demo/staging data. Do not seed production with fake officer contacts.
+9. Add a custom domain and HTTPS.
+10. Add the SPA rewrite `/* → /index.html` for React Router.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.1.0-debug.apk` after the frontend build.
+12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
+
+## 12. Production release gates
+
+Before calling THRINETRA a real safety service:
+
+- Complete every physical-device drill and publish a supported-device matrix.
+- Obtain formal CISF/organizational authorization and a named service owner.
+- Replace the debug key, application ID and test versioning with a controlled release process.
+- Review Google Play policy for SMS, background location, foreground microphone, full-screen intents and battery optimisation. Direct/enterprise distribution may be required.
+- Use dedicated revocable device tokens instead of a pasted prototype login JWT.
+- Add administrator MFA, session/device revocation, rate limiting and abuse monitoring.
+- Add monitored uptime, paging, backups, restore drills and incident response.
+- Verify all public contacts and obtain the authorized senior-officer/Internal Committee directory.
+- Add official complaint receipt tracking; never claim submission without a confirmed receipt.
+- Complete privacy, legal, accessibility, security and safety reviews.
+- Keep allegations explicitly unverified; six votes trigger review, never a finding of guilt.

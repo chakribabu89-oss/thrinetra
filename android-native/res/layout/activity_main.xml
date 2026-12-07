@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#04101F" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="54dp" android:layout_height="54dp" android:src="@mipmap/ic_launcher" android:contentDescription="@string/app_name" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:textColor="#FFFFFF" android:textSize="23sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tagline" android:textColor="#93A5BE" android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/card_background" android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/status_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_inactive" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/status_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Enable permissions and start the listener" android:textColor="#93A5BE" android:textSize="11sp" />
+        </LinearLayout>
+        <Switch android:id="@+id/protection_switch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" />
+    </LinearLayout>
+    <Button android:id="@+id/sos_button" android:layout_width="match_parent" android:layout_height="72dp" android:layout_marginTop="12dp" android:background="@drawable/button_red_background" android:text="ACTIVATE SOS" android:textColor="#FFFFFF" android:textSize="21sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Your emergency command" />
+        <TextView style="@style/SectionSubtitle" android:text="Keep it short, clear and easy to shout." />
+        <EditText android:id="@+id/command_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="@drawable/edit_text_background" android:hint="Help Help Help" android:inputType="textCapSentences" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Trusted contacts" />
+        <TextView style="@style/SectionSubtitle" android:text="Add up to four numbers, separated by commas." />
+        <EditText android:id="@+id/contacts_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="@drawable/edit_text_background" android:hint="9876543210, 9811022345" android:inputType="phone" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="14sp" />
+        <EditText android:id="@+id/username_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="10dp" android:background="@drawable/edit_text_background" android:hint="Name included in SOS" android:inputType="textPersonName" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Server receipt (optional)" />
+        <TextView style="@style/SectionSubtitle" android:text="Paste a short-lived API access token from your authorized THRINETRA account. SMS works without it; the token lets the server record an SOS receipt." />
+        <EditText android:id="@+id/token_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="@drawable/edit_text_background" android:hint="API access token" android:inputType="textPassword" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="13sp" />
+        <Button android:id="@+id/save_token_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:background="@drawable/button_blue_background" android:text="Save token" android:textColor="#FFFFFF" android:textSize="12sp" />
+        <Button android:id="@+id/clear_token_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="6dp" android:background="@drawable/button_blue_background" android:text="Remove saved token" android:textColor="#FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Device permissions" />
+        <TextView style="@style/SectionSubtitle" android:text="Android grants sensitive permissions at runtime, not during installation." />
+        <TextView android:id="@+id/permission_mic" style="@style/PermissionText" android:text="Microphone — required" />
+        <TextView android:id="@+id/permission_location" style="@style/PermissionText" android:text="Precise location — required" />
+        <TextView android:id="@+id/permission_background" style="@style/PermissionText" android:text="Background location — required" />
+        <TextView android:id="@+id/permission_sms" style="@style/PermissionText" android:text="SMS — required for offline alerts" />
+        <TextView android:id="@+id/permission_notifications" style="@style/PermissionText" android:text="Notifications — required" />
+        <Button android:id="@+id/grant_button" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="@drawable/button_gold_background" android:text="Grant required permissions" android:textColor="#071A33" android:textSize="13sp" android:textStyle="bold" />
+        <Button android:id="@+id/background_location_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="6dp" android:background="@drawable/button_blue_background" android:text="Allow location all the time" android:textColor="#FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Keep protection running" />
+        <TextView style="@style/SectionSubtitle" android:text="Exempt THRINETRA from battery optimisation. Some brands also require Auto-start and locking the app in recents." />
+        <Button android:id="@+id/battery_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="12dp" android:background="@drawable/button_blue_background" android:text="Open battery settings" android:textColor="#FFFFFF" android:textSize="12sp" />
+        <Button android:id="@+id/app_settings_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="6dp" android:background="@drawable/button_blue_background" android:text="Open app settings" android:textColor="#FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Home-screen banner" />
+        <TextView style="@style/SectionSubtitle" android:text="Add the THRINETRA widget for one-tap SOS and protection status." />
+        <Button android:id="@+id/widget_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="12dp" android:background="@drawable/button_blue_background" android:text="Add home-screen widget" android:textColor="#FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
+        <TextView style="@style/SectionTitle" android:text="Verified public helplines" />
+        <TextView style="@style/SectionSubtitle" android:text="Public DMRC/CISF help numbers. Named officer contacts require an authorized directory." />
+        <Button android:id="@+id/call_112" style="@style/HelplineButton" android:text="Emergency · 112" />
+        <Button android:id="@+id/call_cisf" style="@style/HelplineButton" android:text="CISF DMRC 24×7 · 155655" />
+        <Button android:id="@+id/call_dmrc" style="@style/HelplineButton" android:text="DMRC 24×7 · 155370" />
+        <Button android:id="@+id/call_women" style="@style/HelplineButton" android:text="Women Helpline · 1091" />
+        <Button android:id="@+id/call_metro_police" style="@style/HelplineButton" android:text="Delhi Police Metro · 1511" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp" android:lineSpacingExtra="3dp" android:text="Important: no Android app can guarantee uninterrupted 24/7 microphone listening on every device. OEM battery limits, recognition failures, missing permissions and no cellular service can interrupt delivery. Test on physical devices before relying on this app." android:textColor="#E8C77A" android:textSize="10sp" />
+</LinearLayout></ScrollView>

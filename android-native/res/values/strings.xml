@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">THRINETRA</string>
+    <string name="tagline">Stay Safe · Alert · Empowered</string>
+    <string name="listening_channel">Safety listener</string>
+    <string name="listening_title">THRINETRA protection is active</string>
+    <string name="listening_text">Listening for your emergency command. Tap to open safety controls.</string>
+    <string name="sos_channel">Emergency SOS</string>
+    <string name="sos_title">EMERGENCY SOS ACTIVE</string>
+    <string name="sos_text">Your trusted contacts are being alerted. Call 112 if you are in immediate danger.</string>
+    <string name="widget_title">THRINETRA</string>
+    <string name="widget_status">Protection active</string>
+    <string name="widget_inactive">Protection paused</string>
+    <string name="widget_sos">SOS</string>
+    <string name="widget_open">Open safety controls</string>
+</resources>

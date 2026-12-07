@@ -1,0 +1,5 @@
+<resources>
+    <color name="navy">#071A33</color><color name="navy_dark">#04101F</color>
+    <color name="gold">#D4AF37</color><color name="gold_light">#F1D77D</color>
+    <color name="red">#E63946</color><color name="white">#FFFFFF</color><color name="muted">#93A5BE</color>
+</resources>
