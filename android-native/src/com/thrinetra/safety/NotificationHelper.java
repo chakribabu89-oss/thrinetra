@@ -43,7 +43,7 @@ public final class NotificationHelper {
 
     public static Notification listeningNotification(Context context) {
         createChannels(context);
-        Intent open = new Intent(context, MainActivity.class)
+        Intent open = new Intent(context, SafetyActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 10, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

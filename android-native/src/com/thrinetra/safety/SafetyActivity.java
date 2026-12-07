@@ -25,7 +25,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class SafetyActivity extends Activity {
     private static final int PERMISSION_REQUEST = 100;
     private static final int BACKGROUND_LOCATION_REQUEST = 101;
     private SafetyPreferences preferences;
@@ -299,7 +299,7 @@ public class MainActivity extends Activity {
             AppWidgetManager manager = (AppWidgetManager) getSystemService(APPWIDGET_SERVICE);
             if (manager != null && manager.isRequestPinAppWidgetSupported()) {
                 ComponentName component = new ComponentName(this, ThrinetraWidgetProvider.class);
-                PendingIntent success = PendingIntent.getActivity(this, 50, new Intent(this, MainActivity.class),
+                PendingIntent success = PendingIntent.getActivity(this, 50, new Intent(this, SafetyActivity.class),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 manager.requestPinAppWidget(component, null, success);
                 return;

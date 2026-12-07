@@ -31,7 +31,7 @@ public class ThrinetraWidgetProvider extends AppWidgetProvider {
                 .getBoolean("protection_active", false);
         views.setTextViewText(R.id.widget_status, context.getString(active ? R.string.widget_status : R.string.widget_inactive));
 
-        Intent open = new Intent(context, MainActivity.class);
+        Intent open = new Intent(context, SafetyActivity.class);
         PendingIntent openPending = PendingIntent.getActivity(context, 31, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_open, openPending);

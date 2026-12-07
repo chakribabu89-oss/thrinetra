@@ -1,0 +1,174 @@
+package com.thrinetra.safety
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.webkit.GeolocationPermissions
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+
+/**
+ * Full THRINETRA client entry point.
+ *
+ * The responsive web client is served by the same Render origin as the API and
+ * Socket.IO, so a WebView keeps every home/inner screen available without
+ * duplicating the product in a second UI stack. Native protection and SOS stay
+ * available through the floating SOS button and the dedicated SafetyActivity.
+ */
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+    private var pendingGeoOrigin: String? = null
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+
+    private val websiteUrl = "https://thrinetra.onrender.com/"
+    private val locationRequest = 210
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#04101F"))
+        }
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#04101F"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        root.addView(webView)
+
+        val nativeSos = Button(this).apply {
+            text = "SOS"
+            contentDescription = "Open native SOS and protection settings"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            isAllCaps = true
+            setBackgroundColor(Color.parseColor("#D92D4B"))
+            elevation = 10f
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, SafetyActivity::class.java))
+            }
+        }
+        val buttonSize = (58 * resources.displayMetrics.density).toInt()
+        val buttonMargin = (16 * resources.displayMetrics.density).toInt()
+        root.addView(
+            nativeSos,
+            FrameLayout.LayoutParams(buttonSize, buttonSize, Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(buttonMargin, buttonMargin, buttonMargin, (88 * resources.displayMetrics.density).toInt())
+            }
+        )
+
+        setContentView(root)
+        configureWebView()
+
+        if (savedInstanceState == null) {
+            webView.loadUrl(websiteUrl)
+        } else {
+            webView.restoreState(savedInstanceState)
+        }
+    }
+
+    private fun configureWebView() {
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            mediaPlaybackRequiresUserGesture = false
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+        }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                return handleUrl(request.url)
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return handleUrl(Uri.parse(url))
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                view.visibility = View.VISIBLE
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String,
+                callback: GeolocationPermissions.Callback
+            ) {
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false)
+                    return
+                }
+                pendingGeoOrigin = origin
+                pendingGeoCallback = callback
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), locationRequest)
+            }
+        }
+    }
+
+    private fun handleUrl(uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (scheme == "http" || scheme == "https") {
+            val host = uri.host
+            if (host == "thrinetra.onrender.com" || host == "localhost" || host == "127.0.0.1") {
+                return false
+            }
+        }
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == locationRequest) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingGeoCallback?.invoke(pendingGeoOrigin, granted, false)
+            pendingGeoCallback = null
+            pendingGeoOrigin = null
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        webView.saveState(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        webView.stopLoading()
+        webView.destroy()
+        super.onDestroy()
+    }
+}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.thrinetra.safety" android:versionCode="1" android:versionName="0.1.0">
+    package="com.thrinetra.safety" android:versionCode="2" android:versionName="0.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -30,6 +30,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".SafetyActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SosAlarmActivity" android:excludeFromRecents="true"
             android:exported="false" android:launchMode="singleTask"
             android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@style/Theme.Thrinetra.Alarm" />

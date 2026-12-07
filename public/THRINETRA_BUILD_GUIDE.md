@@ -85,24 +85,26 @@ Requirements:
 
 - JDK 17+ with `javac`
 - Android SDK Platform 35 and Build Tools 35.0.0
+- Kotlin compiler 2.x (`kotlinc`)
 - `zip` and `keytool`
 - Bash
 
-Keep the SDK and build intermediates outside the saved workspace:
+Keep the SDK, Kotlin compiler and build intermediates outside the saved workspace:
 
 ```bash
 export ANDROID_HOME="$HOME/.cache/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
 Output:
 
 ```text
-public/downloads/THRINETRA-0.1.0-debug.apk
+public/downloads/THRINETRA-0.2.0-debug.apk
 ```
 
-The script uses no Gradle, Kotlin, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
+The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
 
 ```text
 $HOME/.cache/thrinetra-native-build
@@ -118,14 +120,14 @@ THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key**. It is suitable for controlled testing only. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated test builds can update the installed app. It is suitable for controlled testing only. The 0.2.0 build uses a new key compared with the old 0.1.0 APK, so uninstall 0.1.0 once before installing 0.2.0. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.1.0-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.0-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
-4. Open THRINETRA and enter at least one trusted contact number.
+4. Open THRINETRA. The complete home and inner screens load from the deployed website. Tap the floating **SOS** button to open native protection settings and enter at least one trusted contact number.
 5. Tap **Grant required permissions** and read the consent screen.
 6. Grant the permissions listed below. Android will not grant all of them in one dialog.
 7. For location, select **Allow all the time** when Android presents the background-location choice.
@@ -137,7 +139,7 @@ The included APK is signed with a locally generated **debug key**. It is suitabl
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.1.0-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.0-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
@@ -271,7 +273,7 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.1.0-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.0-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates
