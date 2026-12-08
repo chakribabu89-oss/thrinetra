@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.webkit.GeolocationPermissions
@@ -17,8 +19,12 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import org.json.JSONArray
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONArray
 
 /**
  * Full THRINETRA client entry point.
@@ -30,6 +36,14 @@ import android.widget.FrameLayout
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var connectionPanel: LinearLayout
+    private lateinit var connectionTitle: TextView
+    private lateinit var connectionDetail: TextView
+    private lateinit var connectionSpinner: ProgressBar
+    private lateinit var retryButton: Button
+    private var failedMainFrame = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val connectionTimeout = Runnable { showConnectionError() }
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
@@ -48,8 +62,10 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
+            visibility = View.INVISIBLE
         }
         root.addView(webView)
+        root.addView(createConnectionPanel())
 
         val nativeSos = Button(this).apply {
             text = "SOS"
@@ -74,12 +90,100 @@ class MainActivity : Activity() {
 
         setContentView(root)
         configureWebView()
+        showLoading()
 
         if (savedInstanceState == null) {
             webView.loadUrl(websiteUrl)
+        } else if (webView.restoreState(savedInstanceState) != null) {
+            showWebContent()
         } else {
-            webView.restoreState(savedInstanceState)
+            webView.loadUrl(websiteUrl)
         }
+    }
+
+    private fun createConnectionPanel(): View {
+        val padding = (28 * resources.displayMetrics.density).toInt()
+        connectionPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(padding, padding, padding, padding)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        val scroll = ScrollView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            isFillViewport = true
+        }
+        scroll.addView(connectionPanel)
+        connectionSpinner = ProgressBar(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 20 }
+        }
+        connectionTitle = TextView(this).apply {
+            text = "THRINETRA"
+            textSize = 24f
+            setTextColor(Color.parseColor("#F1D77D"))
+            gravity = Gravity.CENTER
+        }
+        connectionDetail = TextView(this).apply {
+            textSize = 15f
+            setTextColor(Color.parseColor("#C7D4E5"))
+            gravity = Gravity.CENTER
+            setPadding(0, (14 * resources.displayMetrics.density).toInt(), 0, 0)
+        }
+        retryButton = Button(this).apply {
+            text = "RETRY"
+            isAllCaps = true
+            setTextColor(Color.parseColor("#04101F"))
+            setBackgroundColor(Color.parseColor("#F1D77D"))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 }
+            setOnClickListener {
+                failedMainFrame = false
+                showLoading()
+                webView.loadUrl(websiteUrl)
+            }
+        }
+        connectionPanel.addView(connectionSpinner)
+        connectionPanel.addView(connectionTitle)
+        connectionPanel.addView(connectionDetail)
+        connectionPanel.addView(retryButton)
+        return scroll
+    }
+
+    private fun showLoading() {
+        connectionSpinner.visibility = View.VISIBLE
+        retryButton.visibility = View.GONE
+        connectionTitle.text = "THRINETRA"
+        connectionDetail.text = "Loading your safety dashboard…\n\nThe first connection can take up to a minute."
+        connectionPanel.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
+    }
+
+    private fun showConnectionError() {
+        mainHandler.removeCallbacks(connectionTimeout)
+        connectionSpinner.visibility = View.GONE
+        retryButton.visibility = View.VISIBLE
+        connectionTitle.text = "Couldn't connect"
+        connectionDetail.text = "THRINETRA needs an internet connection to load your account. The server may also be starting up.\n\nCheck your connection, then tap RETRY."
+        connectionPanel.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
+    }
+
+    private fun showWebContent() {
+        mainHandler.removeCallbacks(connectionTimeout)
+        connectionPanel.visibility = View.GONE
+        webView.visibility = View.VISIBLE
     }
 
     private fun configureWebView() {
@@ -98,6 +202,38 @@ class MainActivity : Activity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                failedMainFrame = false
+                showLoading()
+                mainHandler.removeCallbacks(connectionTimeout)
+                mainHandler.postDelayed(connectionTimeout, 30_000)
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) {
+                    failedMainFrame = true
+                    showConnectionError()
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: android.webkit.WebResourceResponse
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                if (request.isForMainFrame && errorResponse.statusCode >= 400) {
+                    failedMainFrame = true
+                    showConnectionError()
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 return handleUrl(request.url)
             }
@@ -108,7 +244,11 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                view.visibility = View.VISIBLE
+                if (failedMainFrame) {
+                    showConnectionError()
+                    return
+                }
+                showWebContent()
                 view.evaluateJavascript(
                     """
                     (function () {
@@ -292,6 +432,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(connectionTimeout)
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()

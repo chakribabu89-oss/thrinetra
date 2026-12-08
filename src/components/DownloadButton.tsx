@@ -13,12 +13,12 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
       <Modal open={open} onClose={() => setOpen(false)} title="Take THRINETRA with you">
         <div className="install-preview">
           <img src="/assets/thrinetra-icon.png" alt="THRINETRA" />
-          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.4 test build</span></div>
+          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.5 test build</span></div>
         </div>
         <div className="install-options">
           <div className="install-option">
             <span className="install-icon"><Smartphone size={22} /></span>
-            <div><strong>Android APK · 63.1 MB</strong><p>For Android 9+ (API 26), ARM phones. Opens the complete THRINETRA app with a continuous offline Vosk voice listener, synced trusted contacts, persistent login, SMS/GPS SOS, retries, widget and a floating native SOS button. The larger download includes the on-device English speech model.</p></div>
+            <div><strong>Android APK · 63.2 MB</strong><p>For Android 9+ (API 26), ARM phones. Opens the complete THRINETRA app with a continuous offline Vosk voice listener, synced trusted contacts, persistent login, SMS/GPS SOS, retries, widget and a floating native SOS button. The larger download includes the on-device English speech model.</p></div>
             <Check size={18} className="text-gold" />
           </div>
           <div className="install-option">
@@ -27,9 +27,10 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
           </div>
         </div>
         <div className="notice notice-gold"><ShieldAlert size={18} /><span><strong>Test build, not a production safety service.</strong> The offline phrase engine passed host audio tests, but no physical-device test has been completed in this workspace. Do not rely on this APK until SMS, GPS, locked-screen, false-positive and battery behaviour pass real-device drills.</span></div>
-        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.4-debug.apk" download>Download Android APK</a>
+        <div className="notice"><ShieldAlert size={18} /><span><strong>Updating from 0.2.4 or earlier?</strong> Version 0.2.5 uses a replacement debug signing key. Uninstall the old THRINETRA app once before installing this version. This clears local Android settings; your web account remains.</span></div>
+        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.5-debug.apk" download>Download Android APK</a>
         <a className="button button-secondary button-full" href="/THRINETRA_BUILD_GUIDE.md" download><FileText size={17} /> Download build, permission & hosting guide</a>
-        <p className="install-hash">SHA-256: <code>49634eaedaaa9a35d85cca56e16c7ab96c9f0a53d06bfcd71b09d69e4ff81adf</code></p>
+        <p className="install-hash">SHA-256: <code>2cf7699b2446c4f75a6058c362de4fc0e29ebb6be8c8aa2d71be5d0d835ee752</code></p>
       </Modal>
     </>
   );
