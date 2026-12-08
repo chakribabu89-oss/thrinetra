@@ -125,7 +125,7 @@ export default function Nearby() {
     navigator.geolocation.getCurrentPosition(
       (position) => { void sendPosition(position); },
       handleLocationError,
-      { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
     );
 
     return () => { active = false; };
