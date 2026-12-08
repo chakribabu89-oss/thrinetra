@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.5 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
+The Android app is in [`../android-native`](../android-native). Version 0.2.6 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
 
 ## What appears on the phone
 
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.5-debug.apk` (about 63 MB, ARM64/ARMv7).
+Output: `public/downloads/THRINETRA-0.2.6-debug.apk` (about 63 MB, ARM64/ARMv7).
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -54,7 +54,7 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-Version 0.2.5 uses a replacement debug signing key because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.5; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.5 builds use the replacement key and can update normally.
+Version 0.2.6 uses a replacement debug signing key because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.6; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.6 builds use the replacement key and can update normally.
 
 ## Not yet production-complete
 
