@@ -335,7 +335,7 @@ export const adminMembers: Member[] = [
   demoMember,
   { id: 'm2', username: 'Meera Nair', line: 'Blue Line', shift: 'A Shift', status: 'Verified', joined: '04 Nov 2025', lastActive: '12 min ago' },
   { id: 'm3', username: 'Priya Verma', line: 'Blue Line', shift: 'B Shift', status: 'Verified', joined: '19 Dec 2025', invitedBy: 'Meera Nair', lastActive: 'Now' },
-  { id: 'm4', username: 'Sneha Reddy', line: 'Yellow Line', shift: 'C Shift', status: 'Pending', joined: '05 Dec 2026', invitedBy: 'Ananya Sharma', lastActive: '2 days ago' },
+  { id: 'm4', username: 'Sneha Reddy', line: 'Yellow Line', shift: 'C Shift', status: 'Verified', joined: '05 Dec 2026', invitedBy: 'Ananya Sharma', lastActive: '2 days ago' },
   { id: 'm5', username: 'Kavya Singh', line: 'Blue Line', shift: 'B Shift', status: 'Verified', joined: '22 Aug 2025', lastActive: '1h ago' },
   { id: 'm6', username: 'Ritu Das', line: 'Green Line', shift: 'A Shift', status: 'Deactivated', joined: '11 Mar 2025', lastActive: '18 days ago' },
 ];

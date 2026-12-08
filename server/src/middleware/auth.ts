@@ -21,7 +21,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return res.status(401).json({ error: 'Session is no longer valid. Please sign in again.' });
     }
     // Status is authorization state, not token identity. Read it from PostgreSQL on
-    // every request so a PENDING → VERIFIED approval takes effect immediately.
+    // every request so deactivation and restoration take effect immediately.
     req.auth = { ...payload, status: user.status };
     req.user = user;
     next();

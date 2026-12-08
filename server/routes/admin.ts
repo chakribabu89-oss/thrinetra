@@ -18,7 +18,7 @@ adminRouter.get('/members', asyncHandler(async (req, res) => {
 }));
 
 adminRouter.patch('/members/:id/status', asyncHandler(async (req, res) => {
-  const input = z.object({ status: z.enum(['PENDING', 'VERIFIED', 'DEACTIVATED']) }).parse(req.body);
+  const input = z.object({ status: z.enum(['VERIFIED', 'DEACTIVATED']) }).parse(req.body);
   if (req.params.id === req.user!.id && input.status !== 'VERIFIED') {
     return res.status(400).json({ error: 'You cannot deactivate your own administrator account.' });
   }

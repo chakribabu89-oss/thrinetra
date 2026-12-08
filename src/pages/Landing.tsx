@@ -52,7 +52,7 @@ const features = [
 
 const principles = [
   { icon: Eye, title: 'Consent-first privacy', text: 'Location sharing is opt-in, reversible and never public to ordinary members.' },
-  { icon: LockKeyhole, title: 'Verified access', text: 'Invitation-only registration plus administrator verification before member privileges.' },
+  { icon: LockKeyhole, title: 'Invited access', text: 'Invitation-only registration with immediate member access—no administrator approval queue.' },
   { icon: HeartHandshake, title: 'No false promises', text: 'Delivery status is honest. The interface never claims an alert was received without confirmation.' },
   { icon: BookOpen, title: 'Allegations, not guilt', text: 'Reports are clearly labelled. Six votes trigger review — never an automatic finding.' },
 ];

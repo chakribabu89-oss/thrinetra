@@ -45,7 +45,7 @@ export default function Profile() {
         <p>Generate a single-use activation key for a verified colleague. The key expires after 30 seconds.</p>
         {activationKey ? <div className={`activation-key ${seconds === 0 ? 'expired' : ''}`}><div><strong>{activationKey}</strong><span>{seconds > 0 ? `Expires in ${seconds}s` : 'Key expired'}</span></div><button onClick={copyKey} disabled={seconds === 0} aria-label="Copy activation key"><Copy size={18} /></button></div> : <button className="button button-primary button-full" onClick={() => void generateActivationKey()}><KeyRound size={17} /> Generate activation key</button>}
         {activationKey && seconds === 0 && <button className="button button-secondary button-full" onClick={() => void generateActivationKey()}>Generate a new key</button>}
-        <small className="micro-disclaimer">An activation key proves invitation, not CISF identity. Administrator verification is still required.</small>
+        <small className="micro-disclaimer">An activation key proves invitation. Member access activates immediately after registration.</small>
       </section>
       <div className="profile-links"><Link to="/app/settings"><Settings2 size={18} /> Safety settings <ChevronRight size={16} /></Link><Link to="/privacy"><ShieldCheck size={18} /> Privacy policy <ChevronRight size={16} /></Link><Link to="/terms"><FileText size={18} /> Terms of use <ChevronRight size={16} /></Link></div>
       <button className="button button-danger-ghost button-full" onClick={() => { logout(); navigate('/login'); }}><LogOut size={17} /> Sign out</button>

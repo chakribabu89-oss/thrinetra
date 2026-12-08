@@ -135,7 +135,7 @@ export function RegisterPage() {
         <div className="auth-divider"><span>or</span></div>
         <p className="auth-switch">Already have an account? <Link to={`/login${appSuffix}`}>Login</Link></p>
       </form>
-      <div className="auth-security-note"><ShieldCheck size={15} /><span>Invitation-only · Administrator verification required</span></div>
+      <div className="auth-security-note"><ShieldCheck size={15} /><span>Invitation-only · Full member access activates immediately</span></div>
     </AuthShell>
   );
 }

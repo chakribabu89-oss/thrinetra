@@ -46,6 +46,7 @@ interface AppContextValue {
   liveMode: boolean;
   connection: ConnectionState;
   showToast: (message: string) => void;
+  refreshReports: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, password: string, line: MetroLine, activationKey: string) => Promise<void>;
   logout: () => void;
@@ -295,7 +296,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     const socket = io(socketUrl, { auth: { token }, transports: ['polling', 'websocket'] });
     socketRef.current = socket;
-    socket.on('connect', () => setConnection('live'));
+    socket.on('connect', () => {
+      setConnection('live');
+      void Promise.all([refreshReports(), refreshContacts(), refreshOfficers()]).catch(() => setConnection('offline'));
+    });
     socket.on('disconnect', () => setConnection('offline'));
     socket.on('connect_error', () => setConnection('offline'));
     socket.on('reports:changed', () => { void refreshReports().catch(() => setConnection('offline')); });
@@ -349,7 +353,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cacheMember(member);
     setLiveUser(member);
     setToken(result.token);
-    showToast('Account created. An administrator will complete CISF verification.');
+    showToast('Account created. Your member network is ready.');
   }, [showToast]);
 
   const logout = useCallback(() => {
@@ -553,9 +557,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(() => ({
     user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts,
-    liveMode, connection, showToast, login, register, logout, updateUser, addContact, removeContact, addReport,
+    liveMode, connection, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport,
     voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall,
-  }), [user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts, liveMode, connection, showToast, login, register, logout, updateUser, addContact, removeContact, addReport, voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall]);
+  }), [user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts, liveMode, connection, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport, voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

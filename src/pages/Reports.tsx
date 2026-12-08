@@ -1,12 +1,12 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, ChevronDown, Flag, MessageCircle, Plus, Search, ShieldAlert, ThumbsUp, X } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ScreenHeader } from '../components/MobileLayout';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { metroLines, type SafetyReport } from '../data';
 
 export default function Reports() {
-  const { reports, addReport, voteReport, addComment, flagReport } = useApp();
+  const { reports, addReport, voteReport, addComment, flagReport, refreshReports } = useApp();
   const [filter, setFilter] = useState<'All' | 'Escalated' | 'Recent'>('All');
   const [query, setQuery] = useState('');
   const [addOpen, setAddOpen] = useState(false);
@@ -18,6 +18,13 @@ export default function Reports() {
   const [reason, setReason] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const syncReports = () => { void refreshReports().catch(() => undefined); };
+    syncReports();
+    window.addEventListener('focus', syncReports);
+    return () => window.removeEventListener('focus', syncReports);
+  }, [refreshReports]);
 
   const filtered = useMemo(() => reports.filter((report) => {
     const matchesFilter = filter === 'All' || (filter === 'Escalated' ? report.escalated : report.time.includes('Just') || report.time.includes('h'));

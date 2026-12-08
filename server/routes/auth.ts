@@ -35,7 +35,7 @@ authRouter.post('/register', asyncHandler(async (req, res) => {
         username: input.username,
         passwordHash,
         metroLine: input.metroLine,
-        status: 'PENDING',
+        status: 'VERIFIED',
         invitedById: key.createdById,
       },
     });
