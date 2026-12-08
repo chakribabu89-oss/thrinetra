@@ -7,8 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.webkit.GeolocationPermissions
@@ -21,7 +19,6 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONArray
@@ -40,11 +37,8 @@ class MainActivity : Activity() {
     private lateinit var connectionOverlay: View
     private lateinit var connectionTitle: TextView
     private lateinit var connectionDetail: TextView
-    private lateinit var connectionSpinner: ProgressBar
     private lateinit var retryButton: Button
     private var failedMainFrame = false
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val connectionTimeout = Runnable { showConnectionError() }
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
@@ -63,7 +57,7 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            visibility = View.INVISIBLE
+            visibility = View.VISIBLE
         }
         root.addView(webView)
         root.addView(createConnectionPanel())
@@ -91,7 +85,6 @@ class MainActivity : Activity() {
 
         setContentView(root)
         configureWebView()
-        showLoading()
 
         if (savedInstanceState == null) {
             webView.loadUrl(websiteUrl)
@@ -122,12 +115,7 @@ class MainActivity : Activity() {
         }
         scroll.addView(connectionPanel)
         connectionOverlay = scroll
-        connectionSpinner = ProgressBar(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 20 }
-        }
+        scroll.visibility = View.GONE
         connectionTitle = TextView(this).apply {
             text = "THRINETRA"
             textSize = 24f
@@ -152,30 +140,18 @@ class MainActivity : Activity() {
             ).apply { topMargin = 24 }
             setOnClickListener {
                 failedMainFrame = false
-                showLoading()
+                connectionOverlay.visibility = View.GONE
+                webView.visibility = View.VISIBLE
                 webView.loadUrl(websiteUrl)
             }
         }
-        connectionPanel.addView(connectionSpinner)
         connectionPanel.addView(connectionTitle)
         connectionPanel.addView(connectionDetail)
         connectionPanel.addView(retryButton)
         return scroll
     }
 
-    private fun showLoading() {
-        connectionSpinner.visibility = View.VISIBLE
-        retryButton.visibility = View.GONE
-        connectionTitle.text = "THRINETRA"
-        connectionDetail.text = "Loading your safety dashboard…\n\nThe first connection can take up to a minute."
-        connectionPanel.visibility = View.VISIBLE
-        connectionOverlay.visibility = View.VISIBLE
-        webView.visibility = View.INVISIBLE
-    }
-
     private fun showConnectionError() {
-        mainHandler.removeCallbacks(connectionTimeout)
-        connectionSpinner.visibility = View.GONE
         retryButton.visibility = View.VISIBLE
         connectionTitle.text = "Couldn't connect"
         connectionDetail.text = "THRINETRA needs an internet connection to load your account. The server may also be starting up.\n\nCheck your connection, then tap RETRY."
@@ -185,7 +161,6 @@ class MainActivity : Activity() {
     }
 
     private fun showWebContent() {
-        mainHandler.removeCallbacks(connectionTimeout)
         connectionPanel.visibility = View.GONE
         connectionOverlay.visibility = View.GONE
         webView.visibility = View.VISIBLE
@@ -210,9 +185,7 @@ class MainActivity : Activity() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 failedMainFrame = false
-                showLoading()
-                mainHandler.removeCallbacks(connectionTimeout)
-                mainHandler.postDelayed(connectionTimeout, 30_000)
+                showWebContent()
             }
 
             override fun onReceivedError(
@@ -437,7 +410,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacks(connectionTimeout)
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()
