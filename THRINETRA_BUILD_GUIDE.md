@@ -1,6 +1,6 @@
 # THRINETRA — Build, Permission, Hosting & Release Guide
 
-THRINETRA is a concept safety network for CISF women personnel. This repository contains an interactive web prototype, an Express/PostgreSQL API starter, and a signed native Android **test APK** for the safety-critical core.
+THRINETRA is a concept safety network for CISF women personnel. This repository contains the complete responsive web application, an Express/PostgreSQL API, and a signed native Android **test APK** with the full web experience plus the native safety-critical core.
 
 > **Status:** the APK builds and its signature, manifest, native libraries and 16 KB alignment are validated. The constrained Vosk grammar recognized “Help Help Help” and “Please help me” in host audio tests and rejected a normal sentence containing “help”. No physical phone was attached to this workspace, so SMS, GPS, locked-screen behaviour and OEM battery restrictions still require real-device drills. This is not an official CISF application and must not be represented as a production emergency service.
 
@@ -99,7 +99,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 Output:
 
 ```text
-public/downloads/THRINETRA-0.2.3-debug.apk
+public/downloads/THRINETRA-0.2.4-debug.apk
 ```
 
 The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
@@ -118,14 +118,14 @@ THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated test builds can update the installed app. It is suitable for controlled testing only. Versions 0.2.1, 0.2.2 and 0.2.3 share the same certificate, so 0.2.3 can update an existing 0.2.2 install. The old 0.1.0 APK used a different key and must be uninstalled once. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated test builds can update the installed app. It is suitable for controlled testing only. Versions 0.2.1 through 0.2.4 share the same certificate, so 0.2.4 can update an existing 0.2.2 or 0.2.3 install. The old 0.1.0 APK used a different key and must be uninstalled once. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.2.3-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.4-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
-4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load. Tap the floating **SOS** button to open native protection settings and enter at least one trusted contact number.
+4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load and your saved trusted contacts sync to Android. Tap the floating **SOS** button to review native protection settings and confirm at least one trusted contact number is present.
 5. Tap **Grant required permissions** and read the consent screen.
 6. Grant the permissions listed below. Android will not grant all of them in one dialog.
 7. For location, select **Allow all the time** when Android presents the background-location choice.
@@ -137,7 +137,7 @@ The included APK is signed with a locally generated **debug key** stored at `$HO
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.2.3-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.4-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
@@ -173,14 +173,24 @@ Not requested: camera, contacts access, read SMS, call log, `CALL_PHONE`, or bac
 - The app runs a foreground microphone service with an ongoing low-priority notification and a partial wake lock.
 - It uses the bundled **Vosk 0.3.75** engine and **small English 0.15** model for continuous on-device recognition. There is no system `SpeechRecognizer` session to restart between phrases and no network dependency for hearing the command.
 - The configured phrase is compiled into a constrained grammar, which reduces false positives. “Help Help Help” is the default; the web Voice Commands screen can replace it through the native bridge.
+- The same native bridge syncs the signed-in member, access token and up to four unique trusted contacts from the web app into Android. Changing the account clears the previous account's contacts and queued receipts.
 - The model is extracted once into private app storage. Audio is streamed directly to the recognizer and is not written to disk or uploaded.
 - When the phrase matches, the service suppresses duplicates for 30 seconds, briefly resets the recognizer, dispatches SOS directly, then tries to open the warning activity and show a high-priority notification.
-- SOS waits up to 20 seconds for a location fix, uses the freshest cached fix when available, then sends SMS to up to four trusted contacts.
+- SOS uses a cached fix only when it is less than two minutes old; otherwise it requests a fresh GPS/network fix for up to 20 seconds, then sends SMS with the current Maps link to up to four trusted contacts.
+- Inside the Android app, the web SOS button invokes the native SOS dispatcher, so the same synced contacts, fresh location, SMS and backend queue are used. In an ordinary browser, the web app can record only the server receipt.
 - The SMS includes the member-entered name, a Maps link when available, trigger time and a request to reply.
 - Duplicate triggers are suppressed for 30 seconds.
-- A durable local queue retries server receipts. SMS is **never automatically re-sent** by the retry worker, avoiding duplicate panic messages.
+- A durable per-member local queue retries server receipts. SMS is **never automatically re-sent** by the retry worker, avoiding duplicate panic messages; queued receipts are never posted under another member's account.
 - Manual and widget SOS open a confirmation screen. Voice SOS is automatic after recognition.
 - The widget shows protection status, opens controls and exposes SOS.
+
+### Persistent member session
+
+- Member access tokens, rotating refresh tokens and the cached member profile are stored in WebView `localStorage`, not `sessionStorage`, so closing and reopening the app does not sign the member out.
+- Login and registration issue a one-year refresh token. Only its SHA-256 hash is stored in PostgreSQL.
+- Refreshing rotates the refresh token and revokes the old one. Reusing a revoked token is rejected.
+- Logout revokes the refresh token and clears the WebView session plus the native member token/contact handoff.
+- A network or server outage does not delete the saved session; the app retries instead of showing a false logout.
 
 ### Honest limitations
 
@@ -250,7 +260,7 @@ Required secrets/configuration:
 |---|---|---|
 | `DATABASE_URL` | API secret | PostgreSQL connection string; include TLS parameters required by provider |
 | `JWT_SECRET` | API secret | At least 32 random bytes; rotate with a deliberate session-revocation plan |
-| `JWT_EXPIRES_IN` | API environment | Prototype default `7d`; production should use shorter mobile sessions plus refresh/revocation |
+| `JWT_EXPIRES_IN` | API environment | Current default `7d`; the one-year refresh session rotates and can be revoked. Set a shorter access-token lifetime for production if required. |
 | `CLIENT_ORIGIN` | API environment | Exact HTTPS frontend origin |
 | `VITE_API_URL` | Frontend build environment | Public API URL ending in `/api`; never a secret |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | API secrets | Replace seeded demo credentials before first real login |
@@ -271,7 +281,7 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.2.3-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.4-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates

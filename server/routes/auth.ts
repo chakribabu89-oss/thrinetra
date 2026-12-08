@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../src/lib/prisma';
-import { comparePassword, hashPassword, signToken } from '../src/lib/auth';
+import { comparePassword, hashPassword } from '../src/lib/auth';
+import { issueSession, InvalidRefreshTokenError, revokeRefreshToken, rotateRefreshToken } from '../src/lib/session';
 import { asyncHandler, makeKey } from '../src/lib/http';
 import { requireAdmin, requireAuth, requireVerified } from '../src/middleware/auth';
 
@@ -10,6 +11,7 @@ export const authRouter = Router();
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
 const adminLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+const refreshLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 
 const registerSchema = z.object({
   username: z.string().trim().min(3).max(60),
@@ -47,7 +49,7 @@ authRouter.post('/register', asyncHandler(async (req, res) => {
   const io = req.app.get('io');
   io?.to('admins').emit('admin:members', { action: 'registered', memberId: user.id, status: user.status });
   io?.to('admins').emit('admin:invitations', { action: 'used', keyId: key.id, memberId: user.id });
-  return res.status(201).json({ token: signToken(user), user: publicUser(user) });
+  return res.status(201).json({ ...(await issueSession(user)), user: publicUser(user) });
 }));
 
 authRouter.post('/login', loginLimiter, asyncHandler(async (req, res) => {
@@ -58,7 +60,7 @@ authRouter.post('/login', loginLimiter, asyncHandler(async (req, res) => {
   }
   if (user.status === 'DEACTIVATED') return res.status(403).json({ error: 'This account has been deactivated.' });
   if (user.role === 'ADMIN') return res.status(403).json({ error: 'Administrator accounts must use the separate admin sign-in.' });
-  return res.json({ token: signToken(user), user: publicUser(user) });
+  return res.json({ ...(await issueSession(user)), user: publicUser(user) });
 }));
 
 // Administrators use a distinct credential-only endpoint. A member token can never be upgraded here.
@@ -70,7 +72,27 @@ authRouter.post('/admin/login', adminLoginLimiter, asyncHandler(async (req, res)
   }
   if (user.role !== 'ADMIN') return res.status(403).json({ error: 'This account does not have administrator access.' });
   if (user.status !== 'VERIFIED') return res.status(403).json({ error: 'This administrator account is not active.' });
-  return res.json({ token: signToken(user), user: publicUser(user) });
+  return res.json({ ...(await issueSession(user)), user: publicUser(user) });
+}));
+
+authRouter.post('/refresh', refreshLimiter, asyncHandler(async (req, res) => {
+  const { refreshToken } = z.object({ refreshToken: z.string().min(16).max(512) }).parse(req.body);
+  try {
+    const session = await rotateRefreshToken(refreshToken);
+    res.json(session);
+  } catch (error) {
+    if (error instanceof InvalidRefreshTokenError) {
+      res.status(401).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+}));
+
+authRouter.post('/logout', refreshLimiter, asyncHandler(async (req, res) => {
+  const { refreshToken } = z.object({ refreshToken: z.string().min(16).max(512) }).parse(req.body);
+  await revokeRefreshToken(refreshToken);
+  res.status(204).end();
 }));
 
 authRouter.get('/admin/me', requireAuth, requireAdmin, asyncHandler(async (req, res) => {

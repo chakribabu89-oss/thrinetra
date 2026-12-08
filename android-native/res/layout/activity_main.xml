@@ -24,6 +24,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
         <TextView style="@style/SectionTitle" android:text="Trusted contacts" />
         <TextView style="@style/SectionSubtitle" android:text="Add up to four numbers, separated by commas." />
+        <TextView android:id="@+id/contact_sync_status" style="@style/SectionSubtitle" android:layout_marginTop="6dp" android:text="No trusted contacts configured." />
         <EditText android:id="@+id/contacts_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="@drawable/edit_text_background" android:hint="9876543210, 9811022345" android:inputType="phone" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="14sp" />
         <EditText android:id="@+id/username_input" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="10dp" android:background="@drawable/edit_text_background" android:hint="Name included in SOS" android:inputType="textPersonName" android:padding="12dp" android:textColor="#FFFFFF" android:textColorHint="#6F83A0" android:textSize="14sp" />
     </LinearLayout>

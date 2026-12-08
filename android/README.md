@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.3 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
+The Android app is in [`../android-native`](../android-native). Version 0.2.4 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
 
 ## What appears on the phone
 
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.3-debug.apk` (about 63 MB, ARM64/ARMv7).
+Output: `public/downloads/THRINETRA-0.2.4-debug.apk` (about 63 MB, ARM64/ARMv7).
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -39,9 +39,10 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 - Explicit consent and runtime-permission onboarding
 - Continuous foreground Vosk listener with a constrained grammar, configurable phrase and error recovery; no system recognizer restart loop
-- Native JavaScript bridge that syncs the web Voice Commands screen with the Android listener
+- Native JavaScript bridge that syncs the web Voice Commands screen, member session and trusted contacts with Android
+- Persistent member login with rotating refresh tokens; closing the app no longer clears the session
 - Automatic voice-triggered SOS dispatch
-- GPS/network location with a 20-second wait and last-known fallback
+- Fresh GPS/network location with a 20-second wait and last-known fallback
 - Direct SMS to up to four trusted contacts
 - Idempotent backend SOS receipts with a durable retry queue
 - 30-second duplicate-trigger guard
@@ -53,7 +54,7 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.3; Android will otherwise reject the update with “App not installed.” Versions 0.2.1–0.2.3 use the same persistent key, so 0.2.3 updates an existing 0.2.2 install.
+The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.4; Android will otherwise reject the update with “App not installed.” Versions 0.2.1–0.2.4 use the same persistent key, so 0.2.4 updates an existing 0.2.2 or 0.2.3 install.
 
 ## Not yet production-complete
 

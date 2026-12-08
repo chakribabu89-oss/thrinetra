@@ -2,15 +2,17 @@
 
 **Her safety. Her network. Her strength.**
 
-A high-end, mobile-first safety-network concept for CISF women personnel, built from the supplied project workflow and visual theme.
+A complete mobile-first safety network for CISF women personnel, with a responsive website, persistent member accounts, API-backed safety features and a native Kotlin/Android client.
 
-> Concept project only. Not affiliated with, approved by or endorsed by CISF. Web demo emergency actions are simulated. A signed native Android test APK is included, but it has not passed physical-device testing and is not a production emergency service.
+> Concept project only. Not affiliated with, approved by or endorsed by CISF. Some web safety actions remain demonstrations; native Android SOS uses real SMS but cannot confirm receipt. The signed test APK has not passed physical-device testing and is not a production emergency service.
 
 ## What is included
 
 - Responsive public website with product story, safety principles, technology, FAQ and install flow
-- Complete app-like mobile prototype with 14 interactive screens
-- SOS simulation, trusted contacts, custom voice phrases, nearby shift network and WebRTC call UI
+- Complete app-like mobile experience with persistent login and 14 interactive screens
+- Native Android SOS with trusted-contact SMS and location link, continuous offline voice commands, nearby shift network and WebRTC call UI
+- Native protection status and full native Safety / SOS / Voice Commands screens (no simulated status-bar ribbon)
+- Deduplicated trusted contacts (maximum four); a database constraint prevents repeated seed/API entries
 - Anonymous Red Flag Board with voting, comments, flags and six-vote escalation
 - Senior women officer directory with complaint categories
 - Profile, shift selection and 30-second single-use activation key demo
@@ -50,7 +52,7 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./android-native/build-apk.sh
 ```
 
-The signed test build is written to `public/downloads/THRINETRA-0.2.3-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client, while the native Java safety core provides continuous offline Vosk recognition, SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. The APK is about 63 MB because it bundles the English model and ARM native libraries. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
+The signed test build is written to `public/downloads/THRINETRA-0.2.4-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client at authentication (or the saved member session), while the native Java safety core provides continuous offline Vosk recognition, synced trusted contacts, persistent login, SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. The APK is about 63 MB because it bundles the English model and ARM native libraries. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
 
 ### Demo registration key
 
@@ -73,12 +75,11 @@ THRIN-2026
 
 See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md).
 
-Recommended development setup:
+Deployment setup:
 
-1. Render Static Site for the frontend
-2. Render Web Service for the API
-3. Neon or Supabase free PostgreSQL
-4. HTTPS on every service
+1. One Render Web Service runs the built website, Express API and Socket.IO
+2. Neon or Supabase managed PostgreSQL
+3. HTTPS on the service
 
 Free tiers are appropriate for prototypes, not unmonitored safety-critical production.
 

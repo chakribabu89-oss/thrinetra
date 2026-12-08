@@ -18,6 +18,10 @@ contactsRouter.post('/', asyncHandler(async (req, res) => {
     phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number.'),
     relationship: z.string().trim().max(60).optional(),
   }).parse(req.body);
+  const existing = await prisma.contact.findUnique({
+    where: { userId_phone: { userId: req.user!.id, phone: input.phone } },
+  });
+  if (existing) return res.status(409).json({ error: 'That number is already in your trusted contacts.' });
   const count = await prisma.contact.count({ where: { userId: req.user!.id } });
   if (count >= 4) return res.status(400).json({ error: 'A maximum of four trusted contacts is allowed.' });
   const contact = await prisma.contact.create({ data: { ...input, userId: req.user!.id } });

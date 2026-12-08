@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AppProvider, useApp } from './context/AppContext';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
 import { Toast } from './components/Toast';
 import { MobileLayout } from './components/MobileLayout';
@@ -27,7 +27,18 @@ function ScrollToTop() {
   return null;
 }
 
-const withApp = (page: React.ReactNode) => <MobileLayout>{page}</MobileLayout>;
+function AppSessionGate({ children }: { children: React.ReactNode }) {
+  const { liveMode } = useApp();
+  let appMode = false;
+  try {
+    appMode = localStorage.getItem('thrinetra:app-mode') === '1'
+      || new URLSearchParams(window.location.search).get('source') === 'app';
+  } catch { /* Storage may be unavailable; the web demo remains accessible. */ }
+  if (appMode && !liveMode) return <Navigate to="/login?source=app" replace />;
+  return <>{children}</>;
+}
+
+const withApp = (page: React.ReactNode) => <AppSessionGate><MobileLayout>{page}</MobileLayout></AppSessionGate>;
 
 function ProtectedAdmin() {
   const { session, checking } = useAdminAuth();

@@ -1,3 +1,5 @@
+import { clearMemberSession, getStoredRefreshToken, updateStoredAccessToken, updateStoredRefreshToken } from './session';
+
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 export class ApiError extends Error {
@@ -13,7 +15,41 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    const refreshToken = getStoredRefreshToken();
+    if (!refreshToken) return null;
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch (cause) {
+      throw new ApiError(`Network request failed: ${cause instanceof Error ? cause.message : 'Unknown network error'}`, 0, 'POST /auth/refresh');
+    }
+    if (response.status === 401 || response.status === 403) {
+      clearMemberSession();
+      window.dispatchEvent(new CustomEvent('thrinetra:session-expired'));
+      return null;
+    }
+    const data = await response.json().catch(() => ({})) as { token?: string; refreshToken?: string; error?: string };
+    if (!response.ok || !data.token) {
+      throw new ApiError(data.error ?? 'Could not refresh your session.', response.status, 'POST /auth/refresh');
+    }
+    updateStoredAccessToken(data.token);
+    if (data.refreshToken) updateStoredRefreshToken(data.refreshToken);
+    window.dispatchEvent(new CustomEvent('thrinetra:session-refreshed', { detail: { token: data.token } }));
+    return data.token;
+  })().finally(() => { refreshPromise = null; });
+  return refreshPromise;
+}
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}, token?: string, allowRefresh = true): Promise<T> {
   const method = options.method ?? 'GET';
   const endpoint = `${method.toUpperCase()} ${path}`;
   let response: Response;
@@ -29,6 +65,13 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}, tok
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : 'Unknown network error';
     throw new ApiError(`Network request failed: ${message}`, 0, endpoint);
+  }
+
+  const noRefreshPaths = ['/auth/login', '/auth/register', '/auth/admin/login', '/auth/refresh', '/auth/logout'];
+  const adminPath = path === '/auth/admin/me' || path.startsWith('/admin/');
+  if (response.status === 401 && token && allowRefresh && !adminPath && !noRefreshPaths.includes(path)) {
+    const refreshedToken = await refreshAccessToken();
+    if (refreshedToken) return apiRequest<T>(path, options, refreshedToken, false);
   }
 
   const raw = await response.text().catch(() => '');
@@ -61,6 +104,13 @@ export interface ApiUser {
   shift: 'A_SHIFT' | 'B_SHIFT' | 'C_SHIFT';
   nearbyVisibility: boolean;
   createdAt: string;
+}
+
+export interface ApiSession {
+  token: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+  user: ApiUser;
 }
 
 export interface ApiContact {
@@ -174,9 +224,11 @@ export const socketUrl = import.meta.env.VITE_SOCKET_URL || (API_URL.startsWith(
 
 export const api = {
   baseUrl: API_URL,
-  login: (username: string, password: string) => apiRequest<{ token: string; user: ApiUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
-  adminLogin: (username: string, password: string) => apiRequest<{ token: string; user: ApiUser }>('/auth/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
-  register: (input: { username: string; password: string; metroLine: string; activationKey: string }) => apiRequest<{ token: string; user: ApiUser }>('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
+  login: (username: string, password: string) => apiRequest<ApiSession>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  adminLogin: (username: string, password: string) => apiRequest<ApiSession>('/auth/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  register: (input: { username: string; password: string; metroLine: string; activationKey: string }) => apiRequest<ApiSession>('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
+  refresh: (refreshToken: string) => apiRequest<{ token: string; refreshToken: string; refreshTokenExpiresAt: string }>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  logout: (refreshToken: string) => apiRequest<void>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
   me: (token: string) => apiRequest<{ user: ApiUser }>('/auth/me', {}, token),
   adminMe: (token: string) => apiRequest<{ user: ApiUser }>('/auth/admin/me', {}, token),
   contacts: (token: string) => apiRequest<{ contacts: ApiContact[] }>('/contacts', {}, token),

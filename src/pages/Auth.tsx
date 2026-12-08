@@ -1,5 +1,5 @@
 import { Eye, EyeOff, KeyRound, LockKeyhole, Mail, MapPin, ShieldCheck, ShieldHalf, UserRound } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TrinetraMark } from '../components/Brand';
 import { Modal } from '../components/UI';
@@ -53,9 +53,13 @@ export function LoginPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const { login } = useApp();
+  const { login, liveMode } = useApp();
   const navigate = useNavigate();
   const appSuffix = isAppAuthMode() ? '?source=app' : '';
+
+  useEffect(() => {
+    if (liveMode) navigate('/app/home', { replace: true });
+  }, [liveMode, navigate]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

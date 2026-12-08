@@ -17,6 +17,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import org.json.JSONArray
 import android.widget.FrameLayout
 
 /**
@@ -127,7 +128,7 @@ class MainActivity : Activity() {
                         """
                         (function () {
                           try {
-                            if (sessionStorage.getItem('thrinetra:member-session')) {
+                            if (localStorage.getItem('thrinetra:member-session')) {
                               window.location.replace('/app/home');
                             }
                           } catch (_) {}
@@ -172,6 +173,73 @@ class MainActivity : Activity() {
             val phrase = command?.trim().orEmpty()
             if (phrase.length !in 3..40) return false
             SafetyPreferences(this@MainActivity).setCommand(phrase)
+            return true
+        }
+
+        @JavascriptInterface
+        fun syncMemberSession(token: String?, userId: String?, username: String?) {
+            val preferences = SafetyPreferences(this@MainActivity)
+            val cleanToken = token?.trim().orEmpty()
+            val cleanUserId = userId?.trim().orEmpty()
+            val previousUserId = preferences.userId
+            preferences.setToken(cleanToken)
+            preferences.setUserId(cleanUserId)
+            if (!username.isNullOrBlank()) preferences.setUsername(username.trim())
+            if (previousUserId != cleanUserId) {
+                if (previousUserId.isNotEmpty()) BackendQueue.clearForUser(this@MainActivity, previousUserId)
+                preferences.setContacts("")
+            }
+            if (cleanToken.isNotEmpty()) BackendQueue.flush(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun syncTrustedContacts(contactsJson: String?) {
+            try {
+                val array = JSONArray(contactsJson ?: "[]")
+                val numbers = linkedSetOf<String>()
+                for (index in 0 until array.length()) {
+                    if (numbers.size >= 4) break
+                    val contact = array.getJSONObject(index)
+                    val phone = contact.optString("phone").replace(Regex("[^0-9+]"), "").trim()
+                    if (phone.length >= 10) numbers.add(phone)
+                }
+                SafetyPreferences(this@MainActivity).setContacts(numbers.joinToString(","))
+            } catch (_: Exception) {
+                // Keep the last valid contact list if the web payload is malformed.
+            }
+        }
+
+        @JavascriptInterface
+        fun clearMemberSession() {
+            val preferences = SafetyPreferences(this@MainActivity)
+            BackendQueue.clearCurrentUser(this@MainActivity)
+            preferences.setToken("")
+            preferences.setUserId("")
+            preferences.setContacts("")
+            preferences.setUsername("THRINETRA member")
+        }
+
+        @JavascriptInterface
+        fun triggerNativeSos(source: String?): Boolean {
+            runOnUiThread {
+                val triggerSource = if (source == "voice" || source == "widget") source else "manual"
+                sendBroadcast(
+                    Intent(this@MainActivity, SosDispatchReceiver::class.java)
+                        .setAction(SosDispatchReceiver.ACTION_DISPATCH)
+                        .putExtra(SosDispatchReceiver.EXTRA_SOURCE, triggerSource)
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                )
+                SosAlarmActivity.pendingSource = triggerSource
+                try {
+                    startActivity(
+                        Intent(this@MainActivity, SosAlarmActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    )
+                } catch (_: RuntimeException) {
+                    // The high-priority notification remains available as a fallback.
+                }
+                NotificationHelper.showSos(this@MainActivity)
+            }
             return true
         }
 

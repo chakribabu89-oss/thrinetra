@@ -28,6 +28,7 @@ import { Link } from 'react-router-dom';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { useNativeVoiceStatus } from '../useNativeVoiceStatus';
+import { getNativeBridge } from '../native';
 
 function RedFlagPortrait() {
   return (
@@ -40,6 +41,7 @@ function RedFlagPortrait() {
 export default function Home() {
   const { contacts, reports, settings, startSOS, cancelSOS, emergency, showToast, liveMode } = useApp();
   const nativeVoice = useNativeVoiceStatus();
+  const nativeMode = Boolean(getNativeBridge());
   const voiceActive = nativeVoice.isNative ? nativeVoice.listening : settings.voiceTrigger;
   const voiceLabel = nativeVoice.isNative ? nativeVoice.command : 'Help Help Help';
   const [sosOpen, setSosOpen] = useState(false);
@@ -183,23 +185,23 @@ export default function Home() {
             <div className="sos-modal-hero"><span><Siren size={38} /></span><strong>{countdown}</strong><p>Sending in {countdown} second{countdown === 1 ? '' : 's'}</p></div>
             <div className="sos-checklist">
               <p><CheckCircle2 size={17} /> Locate your current GPS position</p>
-              <p><CheckCircle2 size={17} /> {liveMode ? `Record a server receipt for ${contacts.length} trusted contacts` : `Simulate an alert for ${contacts.length} trusted contacts`}</p>
+              <p><CheckCircle2 size={17} /> {nativeMode ? `Send SMS with your location to ${contacts.length} trusted contacts` : liveMode ? `Record a server receipt for ${contacts.length} trusted contacts` : `Simulate an alert for ${contacts.length} trusted contacts`}</p>
               <p><CheckCircle2 size={17} /> Open emergency assistance options</p>
             </div>
-            <div className="notice notice-red"><AlertTriangle size={18} /><span>{liveMode ? 'The backend records SOS receipt, but this web app does not send SMS or prove contact delivery. Call 112 in immediate danger.' : 'This web preview is a demonstration. Use the native Android app for real SMS/GPS SOS after device testing.'}</span></div>
+            <div className="notice notice-red"><AlertTriangle size={18} /><span>{nativeMode ? 'Android will send the SOS by SMS and queue a server receipt. SMS handed to the carrier is not proof of delivery. Call 112 in immediate danger.' : liveMode ? 'The backend records SOS receipt, but this browser does not send SMS or prove contact delivery. Call 112 in immediate danger.' : 'This web preview is a demonstration. Use the native Android app for real SMS/GPS SOS after device testing.'}</span></div>
             <div className="modal-actions"><button className="button button-secondary" onClick={closeSOS}>Cancel</button><button className="button button-danger" onClick={startSOS}>Send now</button></div>
           </>
         ) : (
           <>
             <div className={`sos-status-hero stage-${emergency.stage}`}>
               <span>{emergency.stage === 'delivered' ? <CheckCircle2 size={42} /> : <LocateFixed size={42} />}</span>
-              <h3>{emergency.stage === 'locating' ? 'Finding your location…' : emergency.stage === 'sending' ? (liveMode ? 'Recording SOS with the server…' : 'Alerting your safety circle…') : (liveMode ? 'SOS received by server' : 'Demo alert delivered')}</h3>
-              <p>{emergency.stage === 'delivered' ? (liveMode ? 'Server receipt is recorded. Contact delivery is not confirmed.' : `${contacts.length} trusted contacts were notified in this simulation.`) : 'Keep this screen open. You can still call 112.'}</p>
+              <h3>{emergency.stage === 'locating' ? 'Finding your location…' : emergency.stage === 'sending' ? (nativeMode ? 'Android is locating and sending SMS…' : liveMode ? 'Recording SOS with the server…' : 'Alerting your safety circle…') : (nativeMode ? 'Android SOS activated' : liveMode ? 'SOS received by server' : 'Demo alert delivered')}</h3>
+              <p>{emergency.stage === 'delivered' ? (nativeMode ? 'Android is processing your location, SMS and server queue. Contact delivery is not confirmed.' : liveMode ? 'Server receipt is recorded. Contact delivery is not confirmed.' : `${contacts.length} trusted contacts were notified in this simulation.`) : 'Keep this screen open. You can still call 112.'}</p>
             </div>
             <div className="emergency-progress">
               <div className="done"><span><Check size={14} /></span><strong>SOS triggered</strong></div>
               <div className={emergency.stage !== 'locating' ? 'done' : ''}><span>{emergency.stage !== 'locating' ? <Check size={14} /> : <LocateFixed size={14} />}</span><strong>Location</strong></div>
-              <div className={emergency.stage === 'delivered' ? 'done' : ''}><span>{emergency.stage === 'delivered' ? <Check size={14} /> : <BellRing size={14} />}</span><strong>{liveMode ? 'Server receipt' : 'Contacts'}</strong></div>
+              <div className={emergency.stage === 'delivered' ? 'done' : ''}><span>{emergency.stage === 'delivered' ? <Check size={14} /> : <BellRing size={14} />}</span><strong>{nativeMode ? 'SMS + server queue' : liveMode ? 'Server receipt' : 'Contacts'}</strong></div>
             </div>
             <a className="button button-danger button-full" href="tel:112"><Phone size={18} /> Call 112 now</a>
             <button className="button button-ghost button-full" onClick={closeSOS}>I am safe · Close alert</button>

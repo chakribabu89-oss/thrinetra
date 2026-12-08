@@ -33,6 +33,7 @@ public class SafetyActivity extends Activity {
     private SafetyPreferences preferences;
     private EditText commandInput;
     private EditText contactsInput;
+    private TextView contactSyncStatus;
     private EditText usernameInput;
     private EditText tokenInput;
     private Switch protectionSwitch;
@@ -61,6 +62,7 @@ public class SafetyActivity extends Activity {
     private void bindViews() {
         commandInput = findViewById(R.id.command_input);
         contactsInput = findViewById(R.id.contacts_input);
+        contactSyncStatus = findViewById(R.id.contact_sync_status);
         usernameInput = findViewById(R.id.username_input);
         tokenInput = findViewById(R.id.token_input);
         protectionSwitch = findViewById(R.id.protection_switch);
@@ -120,13 +122,13 @@ public class SafetyActivity extends Activity {
         String username = usernameInput.getText().toString().trim();
         if (username.isEmpty()) username = "THRINETRA member";
         String contacts = contactsInput.getText().toString().trim();
-        int count = contacts.isEmpty() ? 0 : contacts.split("[,;\\n]").length;
-        if (count > 4) {
+        List<String> uniqueContacts = SosManager.uniqueContacts(contacts);
+        if (uniqueContacts.size() > 4) {
             Toast.makeText(this, "Add no more than four trusted contacts.", Toast.LENGTH_LONG).show();
             return false;
         }
         preferences.setCommand(command);
-        preferences.setContacts(contacts);
+        preferences.setContacts(android.text.TextUtils.join(",", uniqueContacts));
         preferences.setUsername(username);
         return true;
     }
@@ -264,6 +266,11 @@ public class SafetyActivity extends Activity {
         boolean backgroundLocation = PermissionUtils.hasBackgroundLocation(this);
         boolean sms = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
         boolean notifications = PermissionUtils.hasNotificationAccess(this);
+        int contactCount = SosManager.uniqueContacts(preferences.getContacts()).size();
+        contactSyncStatus.setText(contactCount > 0
+                ? contactCount + " trusted contact(s) ready for SOS SMS."
+                : "No trusted contacts configured. Add one before relying on SOS.");
+        contactSyncStatus.setTextColor(android.graphics.Color.parseColor(contactCount > 0 ? "#79D9A5" : "#FF9AA3"));
 
         statusTitle.setText(active ? "Protection active" : "Protection paused");
         if (!active) {
@@ -335,6 +342,7 @@ public class SafetyActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        contactsInput.setText(preferences.getContacts());
         refreshUi();
         uiHandler.removeCallbacks(refreshRunnable);
         uiHandler.post(refreshRunnable);

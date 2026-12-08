@@ -50,6 +50,7 @@ model User {
   updatedAt        DateTime       @updatedAt
 
   contacts       Contact[]
+  refreshTokens  RefreshToken[]
   activationKeys ActivationKey[] @relation("KeyCreator")
   usedKeys       ActivationKey[] @relation("KeyUser")
   reports        Report[]        @relation("ReportAuthor")
@@ -68,6 +69,19 @@ model Contact {
   relationship String?
   verified     Boolean  @default(false)
   createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@unique([userId, phone])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }

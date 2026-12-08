@@ -16,7 +16,9 @@ import {
   type SafetySettings,
   type Shift,
 } from '../data';
-import { api, socketUrl, type ApiContact, type ApiOfficer, type ApiReport, type ApiUser } from '../lib/api';
+import { api, socketUrl, ApiError, type ApiContact, type ApiOfficer, type ApiReport, type ApiUser } from '../lib/api';
+import { cacheMember, clearMemberSession, getStoredAccessToken, getStoredRefreshToken, loadCachedMember, saveMemberSession } from '../lib/session';
+import { getNativeBridge } from '../native';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -66,32 +68,6 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const SESSION_KEY = 'thrinetra:member-session';
-const SESSION_USER_KEY = 'thrinetra:member-user';
-
-function loadCachedMember(): Member | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_USER_KEY);
-    if (!raw) return null;
-    const member = JSON.parse(raw) as Member;
-    if (!member.id || !member.username || !['Verified', 'Pending', 'Deactivated'].includes(member.status)) return null;
-    return member;
-  } catch {
-    return null;
-  }
-}
-
-function cacheMember(member: Member) {
-  try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(member)); }
-  catch { /* The validated API session still works if storage is unavailable. */ }
-}
-
-function clearMemberSession() {
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_USER_KEY);
-  } catch { /* Storage can be unavailable in private browsing. */ }
-}
 
 function usePersistentState<T>(key: string, initialValue: T) {
   const [value, setValue] = useState<T>(() => {
@@ -193,9 +169,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [demoReports, setDemoReports] = usePersistentState<SafetyReport[]>('thrinetra:reports', initialReports);
   const [alerts, setAlerts] = usePersistentState<AppAlert[]>('thrinetra:alerts', initialAlerts);
   const [settings, setSettings] = usePersistentState<SafetySettings>('thrinetra:settings', defaultSettings);
-  const [token, setToken] = useState<string | null>(() => sessionStorage.getItem(SESSION_KEY));
+  const [token, setToken] = useState<string | null>(() => getStoredAccessToken());
   const [liveUser, setLiveUser] = useState<Member | null>(() => token ? loadCachedMember() : null);
   const [liveContacts, setLiveContacts] = useState<Contact[]>([]);
+  const [contactsReady, setContactsReady] = useState(false);
   const [liveReports, setLiveReports] = useState<SafetyReport[]>([]);
   const [liveOfficers, setLiveOfficers] = useState<Officer[]>([]);
   const [connection, setConnection] = useState<ConnectionState>(token ? 'connecting' : 'demo');
@@ -239,6 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     const result = await api.contacts(token);
     setLiveContacts(result.contacts.map(mapContact));
+    setContactsReady(true);
   }, [token]);
 
   const refreshOfficers = useCallback(async () => {
@@ -262,6 +240,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const refreshed = (event: Event) => {
+      const nextToken = (event as CustomEvent<{ token: string }>).detail?.token;
+      if (nextToken) setToken(nextToken);
+    };
+    const expired = () => {
+      getNativeBridge()?.clearMemberSession();
+      setToken(null);
+      setLiveUser(null);
+      setLiveContacts([]);
+      setContactsReady(false);
+      setLiveReports([]);
+      setLiveOfficers([]);
+      setConnection('demo');
+    };
+    window.addEventListener('thrinetra:session-refreshed', refreshed);
+    window.addEventListener('thrinetra:session-expired', expired);
+    return () => {
+      window.removeEventListener('thrinetra:session-refreshed', refreshed);
+      window.removeEventListener('thrinetra:session-expired', expired);
+    };
+  }, []);
+
+  useEffect(() => { setContactsReady(false); }, [token]);
+
+  useEffect(() => {
+    const bridge = getNativeBridge();
+    if (!bridge) return;
+    if (token && liveUser) bridge.syncMemberSession(token, liveUser.id, liveUser.username);
+    else if (!token) bridge.clearMemberSession();
+    // While a saved token is still being validated, keep the existing native
+    // token/contact handoff so offline SOS does not lose its safety circle.
+  }, [token, liveUser?.id, liveUser?.username]);
+
+  useEffect(() => {
+    const bridge = getNativeBridge();
+    if (!bridge || !token || !contactsReady) return;
+    bridge.syncTrustedContacts(JSON.stringify(liveContacts.map((contact) => ({ name: contact.name, phone: contact.phone }))));
+  }, [token, contactsReady, liveContacts]);
+
+  useEffect(() => {
     if (!token) {
       setConnection('demo');
       return;
@@ -281,11 +299,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           refreshOfficers(),
         ]);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (!active) return;
+        if (cause instanceof ApiError && (cause.status === 0 || cause.status === 408 || cause.status === 429 || cause.status >= 500)) {
+          setConnection('offline');
+          showToast('The server is unavailable. Your saved session is still active.');
+          return;
+        }
         clearMemberSession();
         setToken(null);
         setLiveUser(null);
+        setContactsReady(false);
         setConnection('demo');
         showToast('Your member session expired. Please sign in again.');
       });
@@ -338,9 +362,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, password: string) => {
     const result = await api.login(username.trim(), password);
     if (result.user.role !== 'MEMBER') throw new Error('Use the separate administrator sign-in.');
-    sessionStorage.setItem(SESSION_KEY, result.token);
     const member = mapUser(result.user);
-    cacheMember(member);
+    saveMemberSession(result.token, result.refreshToken, member);
     setLiveUser(member);
     setToken(result.token);
     showToast(`Welcome back, ${result.user.username.split(' ')[0]}.`);
@@ -348,19 +371,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (username: string, password: string, line: MetroLine, key: string) => {
     const result = await api.register({ username: username.trim(), password, metroLine: line, activationKey: key.trim().toUpperCase() });
-    sessionStorage.setItem(SESSION_KEY, result.token);
     const member = mapUser(result.user);
-    cacheMember(member);
+    saveMemberSession(result.token, result.refreshToken, member);
     setLiveUser(member);
     setToken(result.token);
     showToast('Account created. Your member network is ready.');
   }, [showToast]);
 
   const logout = useCallback(() => {
+    const refreshToken = getStoredRefreshToken();
+    if (refreshToken) void api.logout(refreshToken).catch(() => undefined);
+    getNativeBridge()?.clearMemberSession();
     clearMemberSession();
     setToken(null);
     setLiveUser(null);
     setLiveContacts([]);
+    setContactsReady(false);
     setLiveReports([]);
     setLiveOfficers([]);
     setDemoUser({ ...demoMember, id: 'guest', username: 'Guest', status: 'Pending' });
@@ -503,6 +529,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setEmergency({ active: true, stage: 'locating', startedAt: Date.now() });
     pushAlert({ title: 'SOS activated', message: liveMode ? 'Location lookup started and the backend receipt is being requested.' : 'Location lookup started and trusted contacts are being alerted in this simulation.', type: 'sos' });
     if ('vibrate' in navigator) navigator.vibrate?.([300, 150, 300, 150, 600]);
+
+    const nativeBridge = getNativeBridge();
+    if (nativeBridge) {
+      try {
+        if (!nativeBridge.triggerNativeSos('manual')) throw new Error('Android could not accept the SOS.');
+        setEmergency((current) => current.active ? { ...current, stage: 'sending' } : current);
+        pushAlert({ title: 'Android SOS activated', message: 'Android is acquiring your location and handing the SOS to SMS and the backend queue.', type: 'sos' });
+        showToast('Android SOS activated. Location and trusted-contact SMS are being processed.');
+        emergencyTimers.current = [window.setTimeout(() => {
+          setEmergency((current) => current.active ? { ...current, stage: 'delivered' } : current);
+        }, 2_500)];
+      } catch (cause) {
+        emergencyActive.current = false;
+        setEmergency((current) => ({ ...current, active: false, stage: 'cancelled' }));
+        showToast(cause instanceof Error ? `Android SOS failed: ${cause.message} Call 112 if you are in danger.` : 'Android SOS failed. Call 112 if you are in danger.');
+      }
+      return;
+    }
 
     if (liveMode && token) {
       try {
