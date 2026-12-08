@@ -13,12 +13,12 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
       <Modal open={open} onClose={() => setOpen(false)} title="Take THRINETRA with you">
         <div className="install-preview">
           <img src="/assets/thrinetra-icon.png" alt="THRINETRA" />
-          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.2 test build</span></div>
+          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.3 test build</span></div>
         </div>
         <div className="install-options">
           <div className="install-option">
             <span className="install-icon"><Smartphone size={22} /></span>
-            <div><strong>Android APK · 870 KB</strong><p>For Android 9+ (API 26). Opens the complete THRINETRA home and inner screens, with native voice-listener onboarding, SMS/GPS SOS, retries, widget and a floating native SOS button.</p></div>
+            <div><strong>Android APK · 63.1 MB</strong><p>For Android 9+ (API 26), ARM phones. Opens the complete THRINETRA app with a continuous offline Vosk voice listener, SMS/GPS SOS, retries, widget and a floating native SOS button. The larger download includes the on-device English speech model.</p></div>
             <Check size={18} className="text-gold" />
           </div>
           <div className="install-option">
@@ -26,10 +26,10 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
             <div><strong>Install on this device</strong><p>Use your browser menu → “Add to Home Screen” for the app-like PWA. The PWA cannot provide the same locked-screen SMS and microphone features.</p></div>
           </div>
         </div>
-        <div className="notice notice-gold"><ShieldAlert size={18} /><span><strong>Test build, not a production safety service.</strong> No physical-device test has been completed in this workspace. Android may ask you to allow installation from your browser. Do not rely on this APK until SMS, GPS, locked-screen and battery behaviour pass real-device drills.</span></div>
-        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.2-debug.apk" download>Download Android APK</a>
+        <div className="notice notice-gold"><ShieldAlert size={18} /><span><strong>Test build, not a production safety service.</strong> The offline phrase engine passed host audio tests, but no physical-device test has been completed in this workspace. Do not rely on this APK until SMS, GPS, locked-screen, false-positive and battery behaviour pass real-device drills.</span></div>
+        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.3-debug.apk" download>Download Android APK</a>
         <a className="button button-secondary button-full" href="/THRINETRA_BUILD_GUIDE.md" download><FileText size={17} /> Download build, permission & hosting guide</a>
-        <p className="install-hash">SHA-256: <code>d013fe6709031c9d7b9d0913807bf6ff7da598e6c76a76357fdcbce164c4a73d</code></p>
+        <p className="install-hash">SHA-256: <code>f1c6ac5d0d64704793a34cd00246776bbe828e1aaf8dbbd142a634c49fdbacdd</code></p>
       </Modal>
     </>
   );

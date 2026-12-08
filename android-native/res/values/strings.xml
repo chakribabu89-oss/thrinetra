@@ -3,7 +3,7 @@
     <string name="tagline">Stay Safe · Alert · Empowered</string>
     <string name="listening_channel">Safety listener</string>
     <string name="listening_title">THRINETRA protection is active</string>
-    <string name="listening_text">Listening for your emergency command. Tap to open safety controls.</string>
+    <string name="listening_text">Offline voice protection. Tap to open safety controls.</string>
     <string name="sos_channel">Emergency SOS</string>
     <string name="sos_title">EMERGENCY SOS ACTIVE</string>
     <string name="sos_text">Your trusted contacts are being alerted. Call 112 if you are in immediate danger.</string>

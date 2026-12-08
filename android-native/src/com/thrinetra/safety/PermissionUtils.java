@@ -29,10 +29,6 @@ public final class PermissionUtils {
                 && check(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             missing.add("Notifications: shows the required foreground-service status");
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                && check(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            missing.add("Nearby devices: may be used by Android's speech recognizer");
-        }
         if (check(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
             missing.add("SMS: sends trusted-contact alerts without internet");
         }

@@ -2,7 +2,7 @@
 
 THRINETRA is a concept safety network for CISF women personnel. This repository contains an interactive web prototype, an Express/PostgreSQL API starter, and a signed native Android **test APK** for the safety-critical core.
 
-> **Status:** the APK builds and its signature/manifest are validated, but no physical phone was attached to this workspace. SMS, GPS, recognition, locked-screen behaviour and OEM battery restrictions still require real-device drills. This is not an official CISF application and must not be represented as a production emergency service.
+> **Status:** the APK builds and its signature, manifest, native libraries and 16 KB alignment are validated. The constrained Vosk grammar recognized “Help Help Help” and “Please help me” in host audio tests and rejected a normal sentence containing “help”. No physical phone was attached to this workspace, so SMS, GPS, locked-screen behaviour and OEM battery restrictions still require real-device drills. This is not an official CISF application and must not be represented as a production emergency service.
 
 ## 1. What is implemented
 
@@ -12,12 +12,10 @@ THRINETRA is a concept safety network for CISF women personnel. This repository 
 | Web prototype | Invitation demo, profile, shifts, contacts, SOS simulation, nearby network, WebRTC call UI, Red Flag Board, officer/public-contact directory and admin dashboard |
 | PWA | Installable app-like shell; it cannot replace native SMS or background microphone access |
 | API | Express, TypeScript, JWT, bcrypt, Zod, Socket.IO and Prisma/PostgreSQL models |
-| Native Android test APK | Java/XML safety core: consent onboarding, exact runtime permissions, foreground voice recognition, GPS link, direct SMS to up to four contacts, backend receipt queue, full-screen warning, 112 dialer and home-screen widget |
+| Native Android test APK | Kotlin/Java full-client launcher and safety core: consent onboarding, exact runtime permissions, continuous offline Vosk voice recognition, GPS link, direct SMS to up to four contacts, backend receipt queue, full-screen warning, 112 dialer and home-screen widget |
 | Hosting | Render Blueprint plus GitHub and managed PostgreSQL instructions |
 
-The original workflow named Kotlin/Jetpack Compose. This test APK deliberately uses **framework-only Java and XML** with a direct `aapt2 → javac → d8 → zipalign → apksigner` build. That removes Gradle/Kotlin/Compose/AndroidX downloads, fixes the repeated Gradle cache failures, and keeps the APK at about 50 KB. It is not a WebView wrapper.
-
-The native APK currently implements the **safety core**, not every web-prototype module. Nearby matching, WebRTC, station SQLite data, reporting and admin screens still require production native implementation or an approved architecture decision.
+The original workflow named Kotlin/Jetpack Compose. This test APK uses a **Kotlin full-client launcher plus a framework-only Java/XML safety core** with a direct `aapt2 → javac/kotlinc → d8 → zipalign → apksigner` build. That removes Gradle/Compose/AndroidX downloads and fixes the repeated Gradle cache failures. The complete responsive web client runs in the native WebView, while SOS and voice protection remain native. The APK is about 63 MB because it bundles Vosk, JNA, ARM native libraries and the offline English model.
 
 ## 2. Web prototype
 
@@ -86,7 +84,7 @@ Requirements:
 - JDK 17+ with `javac`
 - Android SDK Platform 35 and Build Tools 35.0.0
 - Kotlin compiler 2.x (`kotlinc`)
-- `zip` and `keytool`
+- `zip`, `unzip`, `sha256sum` and `keytool`
 - Bash
 
 Keep the SDK, Kotlin compiler and build intermediates outside the saved workspace:
@@ -101,7 +99,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 Output:
 
 ```text
-public/downloads/THRINETRA-0.2.2-debug.apk
+public/downloads/THRINETRA-0.2.3-debug.apk
 ```
 
 The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
@@ -120,11 +118,11 @@ THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated test builds can update the installed app. It is suitable for controlled testing only. The 0.2.1 build uses a new key compared with the old 0.1.0 APK, so uninstall 0.1.0 once before installing 0.2.2. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated test builds can update the installed app. It is suitable for controlled testing only. Versions 0.2.1, 0.2.2 and 0.2.3 share the same certificate, so 0.2.3 can update an existing 0.2.2 install. The old 0.1.0 APK used a different key and must be uninstalled once. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.2.2-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.3-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
 4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load. Tap the floating **SOS** button to open native protection settings and enter at least one trusted contact number.
@@ -139,7 +137,7 @@ The included APK is signed with a locally generated **debug key** stored at `$HO
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.2.2-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.3-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
@@ -151,12 +149,11 @@ Sensitive permissions are requested at runtime with a rationale. Normal permissi
 
 | Permission | Type | Why it is needed / limitation |
 |---|---|---|
-| `RECORD_AUDIO` | Runtime dangerous | System speech recognition while protection is enabled. THRINETRA does not save or upload audio; the Android recognition provider may process it. |
+| `RECORD_AUDIO` | Runtime dangerous | Continuous on-device Vosk recognition while protection is enabled. Audio is streamed to the local model and is never saved or uploaded. |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS. Location is not continuously uploaded by this test app. |
 | `ACCESS_BACKGROUND_LOCATION` | Separate runtime/settings flow on Android 10+ | Allows location access while the phone is locked. User must choose **Allow all the time**. |
 | `SEND_SMS` | Runtime dangerous, policy-restricted | Send SOS directly to trusted contacts without internet. Google Play generally restricts this permission; direct APK/enterprise distribution and carrier behaviour must be reviewed. |
 | `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification and emergency warning. |
-| `BLUETOOTH_CONNECT` | Runtime on Android 12+ | Requested only because some device speech-recognition implementations require Nearby Devices access. THRINETRA does not scan for or connect to Bluetooth devices. |
 | `FOREGROUND_SERVICE` | Normal | Run the visible safety listener. |
 | `FOREGROUND_SERVICE_MICROPHONE` | Normal / Android 14+ | Declare microphone foreground-service use. |
 | `FOREGROUND_SERVICE_LOCATION` | Normal / Android 14+ | Declare location foreground-service use while the safety listener is active. |
@@ -173,10 +170,11 @@ Not requested: camera, contacts access, read SMS, call log, `CALL_PHONE`, or bac
 
 ### Current design
 
-- The app runs a foreground service with an ongoing low-priority notification.
-- It uses Android's `SpeechRecognizer`, restarts recognition after results/errors, and matches the configured phrase case-insensitively.
-- Recognition uses the device's default recognition language. A short, distinct phrase such as “Help Help Help” is recommended.
-- When the phrase matches, the service dispatches SOS directly, then tries to open the warning activity and show a high-priority notification.
+- The app runs a foreground microphone service with an ongoing low-priority notification and a partial wake lock.
+- It uses the bundled **Vosk 0.3.75** engine and **small English 0.15** model for continuous on-device recognition. There is no system `SpeechRecognizer` session to restart between phrases and no network dependency for hearing the command.
+- The configured phrase is compiled into a constrained grammar, which reduces false positives. “Help Help Help” is the default; the web Voice Commands screen can replace it through the native bridge.
+- The model is extracted once into private app storage. Audio is streamed directly to the recognizer and is not written to disk or uploaded.
+- When the phrase matches, the service suppresses duplicates for 30 seconds, briefly resets the recognizer, dispatches SOS directly, then tries to open the warning activity and show a high-priority notification.
 - SOS waits up to 20 seconds for a location fix, uses the freshest cached fix when available, then sends SMS to up to four trusted contacts.
 - The SMS includes the member-entered name, a Maps link when available, trigger time and a request to reply.
 - Duplicate triggers are suppressed for 30 seconds.
@@ -186,9 +184,9 @@ Not requested: camera, contacts access, read SMS, call log, `CALL_PHONE`, or bac
 
 ### Honest limitations
 
-No Android app can promise literal uninterrupted 24/7 microphone listening or zero battery use. Doze, OEM battery managers, force-stop, missing recognition services, offline recognition, revoked permissions, reboot, thermal limits and no cellular service can interrupt it. A partial wake lock and repeated recognition sessions consume battery. The current implementation is a resilient best-effort design, not a guaranteed hotword detector.
+No Android app can promise literal uninterrupted 24/7 microphone listening, 100% phrase detection or zero battery use. Doze, OEM battery managers, force-stop, revoked permissions, reboot, thermal limits, another app capturing the microphone and manufacturer restrictions can still interrupt it. Continuous Vosk recognition has a real battery cost. Disable battery optimisation, enable Auto-start where required, and test every supported device. On Android 15+, a microphone foreground service started from `BOOT_COMPLETED` is restricted; after a reboot the user may need to open THRINETRA once before re-enabling protection.
 
-The Android recognition provider may use network services and has its own privacy terms. Obtain organizational approval before deployment. A dedicated low-power hotword/always-on DSP design would require device-specific integration and a separate security/privacy review.
+The current implementation removes the stop/start recognizer loop and works offline, but it remains a best-effort safety feature rather than a guaranteed hotword detector. A dedicated low-power always-on DSP/Porcupine design can reduce battery use, but requires an access key, supported custom wake-word assets and device-specific validation.
 
 ## 8. Mandatory physical-device drills
 
@@ -203,7 +201,7 @@ Use consenting test recipients and record results for every supported device/OS/
 7. **GPS:** test outdoors, indoors, underground, at interchanges and with location disabled.
 8. **Background location:** revoke it and verify the UI warns rather than claiming protection.
 9. **Battery/OEM:** reboot, force-stop, enable battery saver, lock the app and leave the phone idle.
-10. **Recognition failure:** disable network/recognition service and verify recovery or an honest stopped state.
+10. **Recognition failure:** test in airplane mode, with another microphone app active, after permission revocation and after reboot; verify offline operation, recovery or an honest stopped state.
 11. **Backend:** test token expiry, invalid token, lost response and idempotent retry.
 12. **Widget:** add, resize, tap SOS, confirm and close safely.
 13. **112:** verify the dialer opens with `112` and does not place the call automatically.
@@ -273,7 +271,7 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.2.2-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.3-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates

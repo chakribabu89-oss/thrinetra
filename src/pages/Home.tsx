@@ -27,6 +27,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from '../context/AppContext';
+import { useNativeVoiceStatus } from '../useNativeVoiceStatus';
 
 function RedFlagPortrait() {
   return (
@@ -38,6 +39,9 @@ function RedFlagPortrait() {
 
 export default function Home() {
   const { contacts, reports, settings, startSOS, cancelSOS, emergency, showToast, liveMode } = useApp();
+  const nativeVoice = useNativeVoiceStatus();
+  const voiceActive = nativeVoice.isNative ? nativeVoice.listening : settings.voiceTrigger;
+  const voiceLabel = nativeVoice.isNative ? nativeVoice.command : 'Help Help Help';
   const [sosOpen, setSosOpen] = useState(false);
   const [countdown, setCountdown] = useState(3);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -76,9 +80,9 @@ export default function Home() {
       </section>
 
       <section className="home-sos-row">
-        <Link to="/app/commands" className={`home-status-card home-voice-card ${settings.voiceTrigger ? 'is-active' : ''}`}>
+        <Link to="/app/commands" className={`home-status-card home-voice-card ${voiceActive ? 'is-active' : ''}`}>
           <span className="home-status-icon"><Mic size={22} /></span>
-          <span className="home-status-copy"><strong>Voice Command</strong><small>{settings.voiceTrigger ? 'Active' : 'Paused'}</small></span>
+          <span className="home-status-copy"><strong>Voice Command</strong><small>{voiceActive ? 'Active' : nativeVoice.isNative && nativeVoice.active ? 'Starting' : 'Paused'}</small></span>
           <span className="home-status-wave"><i /><i /><i /><i /></span>
         </Link>
 
@@ -88,7 +92,7 @@ export default function Home() {
             <strong>SOS</strong>
             <small>Tap or Shout</small>
           </button>
-          <div className="home-sos-command"><strong>“Help Help Help”</strong></div>
+          <div className="home-sos-command"><strong>“{voiceLabel}”</strong></div>
         </div>
 
         <button className="home-status-card home-location-card" onClick={() => setLocationOpen(true)}>

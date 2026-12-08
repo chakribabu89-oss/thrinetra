@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /** Local-only settings. The API token is stored encrypted by Android's Keystore-backed preferences. */
 public final class SafetyPreferences {
     private static final String NAME = "thrinetra_safety";
-    private static final String KEY_COMMAND = "emergency_command";
+    static final String KEY_COMMAND = "emergency_command";
     private static final String KEY_CONTACTS = "trusted_contacts";
     private static final String KEY_USERNAME = "username";
     private static final String KEY_TOKEN = "api_token";

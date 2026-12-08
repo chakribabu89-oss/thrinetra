@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.2 is a Kotlin launcher around the complete responsive THRINETRA client plus the existing framework-only native safety core.
+The Android app is in [`../android-native`](../android-native). Version 0.2.3 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
 
 ## What appears on the phone
 
@@ -14,7 +14,7 @@ This is a hybrid Kotlin Android client, not a claim that every web screen has be
 
 ## Build
 
-Requirements: JDK 17+, Kotlin compiler 2.x, Android SDK Platform 35, Build Tools 35.0.0, `zip`, `keytool`.
+Requirements: JDK 17+, Kotlin compiler 2.x, Android SDK Platform 35, Build Tools 35.0.0, `zip`, `unzip`, `sha256sum`, `keytool`.
 
 ```bash
 export ANDROID_HOME="$HOME/.cache/android-sdk"
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.2-debug.apk`.
+Output: `public/downloads/THRINETRA-0.2.3-debug.apk` (about 63 MB, ARM64/ARMv7).
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -38,7 +38,8 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 ## Implemented safety core
 
 - Explicit consent and runtime-permission onboarding
-- Foreground `SpeechRecognizer` listener with restart/backoff and configurable phrase
+- Continuous foreground Vosk listener with a constrained grammar, configurable phrase and error recovery; no system recognizer restart loop
+- Native JavaScript bridge that syncs the web Voice Commands screen with the Android listener
 - Automatic voice-triggered SOS dispatch
 - GPS/network location with a 20-second wait and last-known fallback
 - Direct SMS to up to four trusted contacts
@@ -52,13 +53,13 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.2; Android will otherwise reject the update with “App not installed.” Version 0.2.2 and later builds from this workspace use the persistent key above.
+The old 0.1.0 APK was signed with a different debug key. Uninstall the old THRINETRA app once before installing 0.2.3; Android will otherwise reject the update with “App not installed.” Versions 0.2.1–0.2.3 use the same persistent key, so 0.2.3 updates an existing 0.2.2 install.
 
 ## Not yet production-complete
 
 - No physical-device or emulator test was possible in the build workspace.
 - WebView screens require network access; native SMS remains the offline SOS path.
-- Speech recognition is best-effort, not guaranteed 24/7, and has a battery/network cost.
+- Speech recognition is offline and best-effort, not guaranteed 24/7, and has a battery cost. Android 15+ may require reopening the app once after reboot.
 - Full-screen intents and background starts are restricted on modern Android/OEMs.
 - The APK is debug-signed; release signing and a production application ID are still required.
 - Nearby calling, live-location sharing and some safety flows remain simulations.

@@ -1,36 +1,57 @@
 #!/usr/bin/env bash
 # Direct native Android build: aapt2 -> kotlinc/javac -> d8 -> zipalign -> apksigner.
-# No Gradle or AndroidX is required. Kotlin compiles the full-client launcher;
-# the existing framework-only safety core remains Java for maximum compatibility.
+# No Gradle or AndroidX is required. Vosk/JNA bytecode and ARM native libraries
+# are vendored, and the offline English model is packaged as compressed assets.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$ROOT/.." && pwd)"
+VENDOR="$ROOT/vendor"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.cache/android-sdk}}"
 BUILD="${THRINETRA_NATIVE_BUILD:-$HOME/.cache/thrinetra-native-build}"
 KOTLIN_HOME="${KOTLIN_HOME:-$HOME/.cache/kotlin-compiler}"
 BT="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-35/android.jar"
-APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.2-debug.apk"
+APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.3-debug.apk"
 API_URL="${THRINETRA_API_URL:-https://thrinetra.onrender.com/api}"
 KOTLINC="$KOTLIN_HOME/bin/kotlinc"
 KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
+VOSK_AAR="$VENDOR/vosk-android-0.3.75.aar"
+JNA_AAR="$VENDOR/jna-5.18.1.aar"
+MODEL_ZIP="$VENDOR/vosk-model-small-en-us-0.15.zip"
 [[ "$API_URL" == https://* && "$API_URL" != *\"* && "$API_URL" != *\\* ]] || { echo "THRINETRA_API_URL must be an HTTPS URL without quotes/backslashes." >&2; exit 1; }
 
 for tool in "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$KOTLINC" "$KOTLIN_STDLIB"; do
   [[ -x "$tool" || -f "$tool" ]] || { echo "Missing Android/Kotlin build tool: $tool" >&2; exit 1; }
 done
 [[ -f "$ANDROID_JAR" ]] || { echo "Missing Android 35 platform: $ANDROID_JAR" >&2; exit 1; }
-command -v javac >/dev/null || { echo "Install JDK 17+ (javac) first." >&2; exit 1; }
-command -v zip >/dev/null || { echo "Install zip first." >&2; exit 1; }
-command -v keytool >/dev/null || { echo "Install keytool first." >&2; exit 1; }
+for tool in javac zip unzip sha256sum keytool; do
+  command -v "$tool" >/dev/null || { echo "Missing build tool: $tool" >&2; exit 1; }
+done
+for artifact in "$VOSK_AAR" "$JNA_AAR" "$MODEL_ZIP"; do
+  [[ -f "$artifact" ]] || { echo "Missing vendored dependency: $artifact" >&2; exit 1; }
+done
+(cd "$VENDOR" && sha256sum -c SHA256SUMS)
 
 rm -rf "$BUILD"
-mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/kotlin-classes" "$BUILD/dex"
-echo "[1/8] Compiling resources"
+mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/kotlin-classes" "$BUILD/dex" \
+  "$BUILD/deps/vosk" "$BUILD/deps/jna" "$BUILD/model" "$BUILD/assets" "$BUILD/native-libs"
+
+echo "[1/10] Extracting vendored Vosk, JNA and the offline model"
+unzip -q "$VOSK_AAR" classes.jar 'jni/*' -d "$BUILD/deps/vosk"
+unzip -q "$JNA_AAR" classes.jar 'jni/*' -d "$BUILD/deps/jna"
+unzip -q "$MODEL_ZIP" -d "$BUILD/model"
+cp -R "$BUILD/model/vosk-model-small-en-us-0.15" "$BUILD/assets/model-en-us"
+for abi in arm64-v8a armeabi-v7a; do
+  mkdir -p "$BUILD/native-libs/lib/$abi"
+  cp "$BUILD/deps/vosk/jni/$abi/libvosk.so" "$BUILD/native-libs/lib/$abi/libvosk.so"
+  cp "$BUILD/deps/jna/jni/$abi/libjnidispatch.so" "$BUILD/native-libs/lib/$abi/libjnidispatch.so"
+done
+
+echo "[2/10] Compiling resources"
 "$BT/aapt2" compile --dir "$ROOT/res" -o "$BUILD/resources.zip"
 
-echo "[2/8] Linking resources and generating R.java"
+echo "[3/10] Linking resources, assets and generating R.java"
 mkdir -p "$BUILD/generated/com/thrinetra/safety"
 cat > "$BUILD/generated/com/thrinetra/safety/BuildConfig.java" <<EOF
 package com.thrinetra.safety;
@@ -44,31 +65,38 @@ EOF
   --manifest "$ROOT/AndroidManifest.xml" \
   -I "$ANDROID_JAR" \
   -R "$BUILD/resources.zip" \
+  -A "$BUILD/assets" \
   --java "$BUILD/generated" \
   --min-sdk-version 26 \
   --target-sdk-version 35 \
   --auto-add-overlay \
-  --version-code 4 \
-  --version-name 0.2.2
+  --version-code 5 \
+  --version-name 0.2.3
 
-echo "[3/8] Compiling framework-only Java safety core"
+echo "[4/10] Compiling Java safety core and bundled Vosk/JNA APIs"
 find "$ROOT/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.txt"
-javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_JAR" \
+javac -encoding UTF-8 -source 8 -target 8 \
+  -classpath "$ANDROID_JAR:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar" \
   -d "$BUILD/classes" @"$BUILD/sources.txt"
 (cd "$BUILD/classes" && zip -q -r "$BUILD/classes.jar" .)
 
-echo "[4/8] Compiling Kotlin full-client launcher"
+echo "[5/10] Compiling Kotlin full-client launcher"
 find "$ROOT/src" -name '*.kt' -print > "$BUILD/kotlin-sources.txt"
-"$KOTLINC" -jvm-target 1.8 -no-reflect -classpath "$ANDROID_JAR:$BUILD/classes" \
+"$KOTLINC" -jvm-target 1.8 -no-reflect \
+  -classpath "$ANDROID_JAR:$BUILD/classes:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar" \
   -d "$BUILD/kotlin-classes" @"$BUILD/kotlin-sources.txt"
 (cd "$BUILD/kotlin-classes" && zip -q -r "$BUILD/kotlin-classes.jar" .)
 
-echo "[5/8] Converting Kotlin, Java and stdlib bytecode to DEX"
+echo "[6/10] Converting Kotlin, Java, Vosk, JNA and stdlib bytecode to DEX"
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD/dex" \
-  "$BUILD/kotlin-classes.jar" "$BUILD/classes.jar" "$KOTLIN_STDLIB"
+  "$BUILD/kotlin-classes.jar" "$BUILD/classes.jar" \
+  "$BUILD/deps/vosk/classes.jar" "$BUILD/deps/jna/classes.jar" "$KOTLIN_STDLIB"
 (cd "$BUILD/dex" && zip -q "$BUILD/base.apk" classes.dex)
 
-echo "[6/8] Aligning and signing the debug APK"
+echo "[7/10] Adding ARM native libraries"
+(cd "$BUILD/native-libs" && zip -0 -q -r "$BUILD/base.apk" lib)
+
+echo "[8/10] Aligning for 16 KB memory pages and signing the debug APK"
 KEYSTORE="${THRINETRA_KEYSTORE:-$HOME/.cache/thrinetra-debug.keystore}"
 mkdir -p "$(dirname "$KEYSTORE")"
 if [[ ! -f "$KEYSTORE" ]]; then
@@ -77,16 +105,20 @@ if [[ ! -f "$KEYSTORE" ]]; then
     -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
 fi
 chmod 600 "$KEYSTORE"
-"$BT/zipalign" -f -p 4 "$BUILD/base.apk" "$BUILD/aligned.apk"
+"$BT/zipalign" -f -P 16 4 "$BUILD/base.apk" "$BUILD/aligned.apk"
 mkdir -p "$(dirname "$APK_OUT")"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias androiddebugkey \
   --ks-pass pass:android --key-pass pass:android \
   --out "$APK_OUT" "$BUILD/aligned.apk"
 rm -f "$APK_OUT.idsig"
 "$BT/apksigner" verify --verbose "$APK_OUT"
+"$BT/zipalign" -c -P 16 4 "$APK_OUT"
 
-echo "[7/8] APK metadata"
-"$BT/aapt2" dump badging "$APK_OUT" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity):"
-echo "[8/8] APK ready"
+echo "[9/10] APK metadata"
+"$BT/aapt2" dump badging "$APK_OUT" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity|native-code):"
+unzip -l "$APK_OUT" | grep -E 'assets/model-en-us/(am/final.mdl|graph/HCLr.fst)|lib/(arm64-v8a|armeabi-v7a)/(libvosk|libjnidispatch).so'
+
+echo "[10/10] APK ready"
 ls -lh "$APK_OUT"
+sha256sum "$APK_OUT"
 echo "Build intermediates: $BUILD (outside the saved workspace by default)"

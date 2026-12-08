@@ -13,6 +13,7 @@ import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -138,6 +139,8 @@ class MainActivity : Activity() {
             }
         }
 
+        webView.addJavascriptInterface(NativeVoiceBridge(), "ThrinetraNative")
+
         webView.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String,
@@ -150,6 +153,32 @@ class MainActivity : Activity() {
                 pendingGeoOrigin = origin
                 pendingGeoCallback = callback
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), locationRequest)
+            }
+        }
+    }
+
+    inner class NativeVoiceBridge {
+        @JavascriptInterface
+        fun getProtectionActive(): Boolean = SafetyPreferences(this@MainActivity).isProtectionActive()
+
+        @JavascriptInterface
+        fun getEngineState(): String = SafetyListenerService.getEngineState()
+
+        @JavascriptInterface
+        fun getEmergencyCommand(): String = SafetyPreferences(this@MainActivity).getCommand()
+
+        @JavascriptInterface
+        fun setEmergencyCommand(command: String?): Boolean {
+            val phrase = command?.trim().orEmpty()
+            if (phrase.length !in 3..40) return false
+            SafetyPreferences(this@MainActivity).setCommand(phrase)
+            return true
+        }
+
+        @JavascriptInterface
+        fun openProtection() {
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, SafetyActivity::class.java))
             }
         }
     }

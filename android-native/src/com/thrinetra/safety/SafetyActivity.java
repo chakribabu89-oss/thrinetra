@@ -12,6 +12,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -38,6 +40,13 @@ public class SafetyActivity extends Activity {
     private TextView statusSubtitle;
     private boolean updatingSwitch;
     private long enableRequestedAt;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override public void run() {
+            refreshUi();
+            uiHandler.postDelayed(this, 1_000);
+        }
+    };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -125,12 +134,13 @@ public class SafetyActivity extends Activity {
     private void showConsentAndRequestPermissions() {
         new AlertDialog.Builder(this)
                 .setTitle("Enable THRINETRA protection?")
-                .setMessage("Microphone: recognises your command through your Android speech service while protection is enabled.\n\n"
+                .setMessage("Microphone: the bundled Vosk engine listens continuously on this device while protection is enabled. "
+                        + "It works offline and does not save or upload audio.\n\n"
                         + "Precise location: includes a Maps link when SOS is triggered.\n\n"
                         + "SMS: sends your SOS to your trusted contacts without internet.\n\n"
                         + "Notifications: shows the required ongoing protection status.\n\n"
-                        + "THRINETRA does not record or upload audio. Android or your speech provider may process recognition. "
-                        + "You can stop listening at any time. No app can guarantee uninterrupted 24/7 operation on every device.")
+                        + "Continuous recognition uses battery. Disable battery optimisation and enable Auto-start where your phone requires it. "
+                        + "You can stop listening at any time. Android, force-stop, reboot and manufacturer restrictions can still interrupt protection.")
                 .setNegativeButton("Not now", null)
                 .setPositiveButton("I CONSENT", (dialog, which) -> requestRuntimePermissions())
                 .show();
@@ -143,7 +153,6 @@ public class SafetyActivity extends Activity {
         permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
         permissions.add(Manifest.permission.SEND_SMS);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) permissions.add(Manifest.permission.FOREGROUND_SERVICE_MICROPHONE);
         List<String> missing = new ArrayList<>();
         for (String permission : permissions) {
@@ -257,7 +266,17 @@ public class SafetyActivity extends Activity {
         boolean notifications = PermissionUtils.hasNotificationAccess(this);
 
         statusTitle.setText(active ? "Protection active" : "Protection paused");
-        statusSubtitle.setText(active ? "Listening for: " + preferences.getCommand() : "Grant permissions, then switch protection on");
+        if (!active) {
+            statusSubtitle.setText("Grant permissions, then switch protection on");
+        } else {
+            String state = SafetyListenerService.getEngineState();
+            String engine;
+            if (SafetyListenerService.STATE_LISTENING.equals(state)) engine = "Offline listener ready";
+            else if (SafetyListenerService.STATE_RETRYING.equals(state)) engine = "Microphone busy · retrying";
+            else if (SafetyListenerService.STATE_ERROR.equals(state)) engine = "Voice engine stopped";
+            else engine = "Preparing offline listener…";
+            statusSubtitle.setText(engine + " · Command: " + preferences.getCommand());
+        }
         setPermissionStatus(R.id.permission_mic, "Microphone", microphone);
         setPermissionStatus(R.id.permission_location, "Precise location", fineLocation);
         setPermissionStatus(R.id.permission_background, "Location all the time", backgroundLocation);
@@ -309,6 +328,7 @@ public class SafetyActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        uiHandler.removeCallbacks(refreshRunnable);
         if (saveSettings()) ThrinetraWidgetProvider.refresh(this);
         super.onPause();
     }
@@ -316,6 +336,8 @@ public class SafetyActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refreshUi();
+        uiHandler.removeCallbacks(refreshRunnable);
+        uiHandler.post(refreshRunnable);
         ThrinetraWidgetProvider.refresh(this);
     }
 }

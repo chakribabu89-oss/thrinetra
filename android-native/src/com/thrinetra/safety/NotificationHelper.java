@@ -41,22 +41,24 @@ public final class NotificationHelper {
         manager.createNotificationChannel(emergency);
     }
 
-    public static Notification listeningNotification(Context context) {
+    public static Notification listeningNotification(Context context, String status, String command) {
         createChannels(context);
         Intent open = new Intent(context, SafetyActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 10, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder = new Notification.Builder(context, LISTENING_CHANNEL)
+        String safeCommand = command == null || command.trim().isEmpty() ? "Help Help Help" : command.trim();
+        return new Notification.Builder(context, LISTENING_CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.listening_title))
-                .setContentText(context.getString(R.string.listening_text))
+                .setContentText(status)
+                .setSubText("Command: " + safeCommand)
                 .setContentIntent(pending)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
-                .setPriority(Notification.PRIORITY_LOW);
-        return builder.build();
+                .setPriority(Notification.PRIORITY_LOW)
+                .build();
     }
 
     public static void showSos(Context context) {

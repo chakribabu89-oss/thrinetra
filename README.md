@@ -18,7 +18,7 @@ A high-end, mobile-first safety-network concept for CISF women personnel, built 
 - PWA manifest and service worker
 - Express + TypeScript + Prisma API starter
 - Render deployment blueprint and free-hosting guide
-- Native Android Java/XML safety-core test APK with direct, Gradle-free build
+- Native Kotlin/Java Android test APK with direct, Gradle-free build and continuous offline Vosk voice recognition
 - Exact permissions, physical-device drills, production secrets and deployment guidance
 
 ## Quick start
@@ -50,7 +50,7 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./android-native/build-apk.sh
 ```
 
-The signed test build is written to `public/downloads/THRINETRA-0.2.2-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client, while the native Java safety core provides SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
+The signed test build is written to `public/downloads/THRINETRA-0.2.3-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client, while the native Java safety core provides continuous offline Vosk recognition, SOS, permissions, SMS/GPS, retries and the home-screen widget. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. The APK is about 63 MB because it bundles the English model and ARM native libraries. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
 
 ### Demo registration key
 

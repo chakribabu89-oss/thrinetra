@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { ScreenHeader } from '../components/MobileLayout';
 import { ProgressRing, StatusPill, Toggle } from '../components/UI';
 import { useApp } from '../context/AppContext';
+import { useNativeVoiceStatus } from '../useNativeVoiceStatus';
 
 export function SafetyPage() {
   const { settings, contacts } = useApp();
-  const checks = [settings.voiceTrigger, settings.locationSharing, settings.smsFallback, contacts.length > 0, settings.nearbyVisibility];
+  const nativeVoice = useNativeVoiceStatus();
+  const voiceActive = nativeVoice.isNative ? nativeVoice.listening : settings.voiceTrigger;
+  const checks = [voiceActive, settings.locationSharing, settings.smsFallback, contacts.length > 0, settings.nearbyVisibility];
   const score = Math.round(checks.filter(Boolean).length / checks.length * 100);
 
   return (
@@ -18,7 +21,7 @@ export function SafetyPage() {
       </section>
       <div className="section-heading compact"><div><span className="eyebrow">QUICK STATUS</span><h2>Essential protections</h2></div></div>
       <div className="protection-list">
-        <Link to="/app/commands" className="protection-row"><span className={settings.voiceTrigger ? 'protection-green' : 'protection-muted'}><Mic size={20} /></span><div><strong>Voice emergency trigger</strong><small>{settings.voiceTrigger ? 'Active · Help Help Help' : 'Paused'}</small></div><StatusPill tone={settings.voiceTrigger ? 'green' : 'muted'}>{settings.voiceTrigger ? 'Active' : 'Paused'}</StatusPill><ChevronRight size={16} /></Link>
+        <Link to="/app/commands" className="protection-row"><span className={voiceActive ? 'protection-green' : 'protection-muted'}><Mic size={20} /></span><div><strong>Voice emergency trigger</strong><small>{voiceActive ? `Active · ${nativeVoice.isNative ? nativeVoice.command : 'Help Help Help'}` : nativeVoice.isNative && nativeVoice.active ? 'Preparing offline listener…' : 'Paused'}</small></div><StatusPill tone={voiceActive ? 'green' : 'muted'}>{voiceActive ? 'Active' : 'Paused'}</StatusPill><ChevronRight size={16} /></Link>
         <Link to="/app/contacts" className="protection-row"><span className={contacts.length ? 'protection-green' : 'protection-red'}><Users size={20} /></span><div><strong>Trusted contacts</strong><small>{contacts.length} of 4 people added</small></div><StatusPill tone={contacts.length ? 'green' : 'red'}>{contacts.length ? 'Ready' : 'Required'}</StatusPill><ChevronRight size={16} /></Link>
         <Link to="/app/settings" className="protection-row"><span className={settings.locationSharing ? 'protection-green' : 'protection-muted'}><LocateFixed size={20} /></span><div><strong>Location sharing</strong><small>{settings.locationSharing ? 'Opt-in sharing enabled' : 'Currently paused'}</small></div><StatusPill tone={settings.locationSharing ? 'green' : 'muted'}>{settings.locationSharing ? 'On' : 'Off'}</StatusPill><ChevronRight size={16} /></Link>
         <Link to="/app/settings" className="protection-row"><span className={settings.smsFallback ? 'protection-green' : 'protection-muted'}><Smartphone size={20} /></span><div><strong>SMS fallback</strong><small>When mobile data is unavailable</small></div><StatusPill tone={settings.smsFallback ? 'green' : 'muted'}>{settings.smsFallback ? 'On' : 'Off'}</StatusPill><ChevronRight size={16} /></Link>
@@ -44,8 +47,9 @@ export function SafetyPage() {
 
 export function SettingsPage() {
   const { settings, updateSettings, contacts } = useApp();
+  const nativeVoice = useNativeVoiceStatus();
   const rows: { key: keyof typeof settings; title: string; description: string; icon: typeof Mic }[] = [
-    { key: 'voiceTrigger', title: 'Voice emergency trigger', description: 'Listen for your saved command when permissions allow.', icon: Mic },
+    { key: 'voiceTrigger', title: 'Voice emergency trigger', description: nativeVoice.isNative ? 'Managed by the Android offline protection service.' : 'Browser preview only; locked-screen listening requires the Android app.', icon: Mic },
     { key: 'locationSharing', title: 'Location sharing', description: 'Share location during SOS and with trusted contacts.', icon: LocateFixed },
     { key: 'backgroundLocation', title: 'Background location', description: 'Continue justified updates while the app is not open.', icon: MapPin },
     { key: 'smsFallback', title: 'SMS fallback', description: 'Use cellular SMS when internet data is unavailable.', icon: Smartphone },
@@ -60,7 +64,7 @@ export function SettingsPage() {
       <div className="settings-privacy-card"><span><LockKeyhole size={25} /></span><div><strong>Consent comes first</strong><p>Turn sharing off at any time. Your location is never public to ordinary members.</p></div></div>
       <div className="section-heading compact"><div><span className="eyebrow">CONTROLS</span><h2>Safety & privacy</h2></div></div>
       <div className="settings-list">
-        {rows.map(({ key, title, description, icon: Icon }) => <div className="setting-row" key={key}><span className="setting-icon"><Icon size={19} /></span><div><strong>{title}</strong><p>{description}</p></div><Toggle checked={settings[key]} onChange={(checked) => updateSettings({ [key]: checked })} label={title} /></div>)}
+        {rows.map(({ key, title, description, icon: Icon }) => <div className="setting-row" key={key}><span className="setting-icon"><Icon size={19} /></span><div><strong>{title}</strong><p>{description}</p></div><Toggle checked={key === 'voiceTrigger' && nativeVoice.isNative ? nativeVoice.active : settings[key]} onChange={(checked) => { if (key === 'voiceTrigger' && nativeVoice.isNative) nativeVoice.openProtection(); else updateSettings({ [key]: checked }); }} label={title} /></div>)}
       </div>
       <div className="section-heading compact"><div><span className="eyebrow">DEVICE PERMISSIONS</span><h2>Android permissions</h2></div></div>
       <div className="permission-list">
