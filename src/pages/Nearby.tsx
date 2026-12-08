@@ -1,4 +1,5 @@
-import { ArrowUpRight, Compass, LocateFixed, MapPin, Navigation, Phone, Radar, RefreshCw, ShieldCheck, Users } from 'lucide-react';
+import { ArrowUpRight, Compass, History, LocateFixed, MapPin, Navigation, Phone, Radar, RefreshCw, ShieldCheck, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ScreenHeader } from '../components/MobileLayout';
 import { Modal, StatusPill, Toggle } from '../components/UI';
@@ -6,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { useCall } from '../context/CallContext';
 import { api, ApiError, type ApiNearbyMember, type ApiStationMatch } from '../lib/api';
 import { getStoredAccessToken } from '../lib/session';
+import { getNativeBridge } from '../native';
 
 type LocationStatus = 'idle' | 'locating' | 'ready' | 'denied' | 'error';
 
@@ -204,6 +206,7 @@ export default function Nearby() {
       return;
     }
     if (checked) {
+      try { getNativeBridge()?.ensureCallNotificationPermission?.(); } catch { /* Browser or older APK: notification permission is handled by the platform. */ }
       setSharing(true);
       updateSettings({ nearbyVisibility: true, locationSharing: true });
       setRefreshKey((value) => value + 1);
@@ -269,6 +272,7 @@ export default function Nearby() {
               <div>{[1, 2, 5].map((value) => <button key={value} className={radius === value ? 'active' : ''} onClick={() => setRadius(value)}>{value} km</button>)}</div>
             </div>
           </section>
+          <Link to="/app/calls" className="nearby-station-link"><History size={14} /> Call history & missed calls</Link>
 
           <section className="nearby-map" aria-label="Map of real nearby colleagues">
             <div className="map-grid" />

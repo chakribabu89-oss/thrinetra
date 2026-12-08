@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Copy, FileText, KeyRound, LogOut, MapPin, Settings2, ShieldCheck, Smartphone, UserRound, Users } from 'lucide-react';
+import { Bell, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Copy, FileText, History, KeyRound, LogOut, MapPin, Settings2, ShieldCheck, Smartphone, UserRound, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DownloadButton } from '../components/DownloadButton';
@@ -74,6 +74,7 @@ export function MorePage() {
       { to: '/app/reports', label: 'Red Flag Board', description: 'Anonymous concerns & pattern detection', icon: ShieldCheck },
       { to: '/app/officers', label: 'Senior women officers', description: 'Official complaint directory', icon: Users },
       { to: '/app/nearby', label: 'Nearby sisters', description: 'Opt-in shift safety network', icon: MapPin },
+      { to: '/app/calls', label: 'Call history', description: 'Answered, missed & rejected calls', icon: History },
     ] },
     { title: 'App', items: [
       { to: '/app/settings', label: 'Safety settings', description: 'Permissions, privacy & controls', icon: Settings2 },

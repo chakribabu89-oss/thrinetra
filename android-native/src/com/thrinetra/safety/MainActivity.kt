@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -23,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Full THRINETRA client entry point.
@@ -48,6 +50,7 @@ class MainActivity : Activity() {
     private val websiteUrl = "https://thrinetra.onrender.com/login?source=app"
     private val locationRequest = 210
     private val microphoneRequest = 211
+    private val notificationRequest = 212
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +92,12 @@ class MainActivity : Activity() {
 
         setContentView(root)
         configureWebView()
+        if (Build.VERSION.SDK_INT >= 33
+            && SafetyPreferences(this).getToken().isNotEmpty()
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest)
+        }
 
         if (savedInstanceState == null) {
             webView.loadUrl(websiteUrl)
@@ -231,6 +240,13 @@ class MainActivity : Activity() {
                     return
                 }
                 showWebContent()
+                val incomingCallId = intent.getStringExtra(IncomingCallActivity.EXTRA_CALL_ID)
+                if (!incomingCallId.isNullOrBlank()) {
+                    view.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('thrinetra:native-call', { detail: { callId: ${JSONObject.quote(incomingCallId)} } }));",
+                        null
+                    )
+                }
                 view.evaluateJavascript(
                     """
                     (function () {
@@ -324,6 +340,33 @@ class MainActivity : Activity() {
         fun getWebMicrophoneStatus(): String = webMicrophoneStatus
 
         @JavascriptInterface
+        fun ensureCallNotificationPermission(): Boolean {
+            if (Build.VERSION.SDK_INT < 33) return true
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return true
+            runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest) }
+            return false
+        }
+
+        @JavascriptInterface
+        fun showIncomingCall(callId: String?, callerName: String?, payloadJson: String?): Boolean {
+            if (callId.isNullOrBlank()) return false
+            runOnUiThread { IncomingCallAlarm.start(this@MainActivity, callId, callerName ?: "Nearby member", payloadJson) }
+            return true
+        }
+
+        @JavascriptInterface
+        fun clearIncomingCall(callId: String?): Boolean {
+            runOnUiThread {
+                if (callId.isNullOrBlank()) IncomingCallAlarm.stopRinging(this@MainActivity)
+                else IncomingCallAlarm.cancel(this@MainActivity, callId)
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun consumePendingIncomingCall(): String? = IncomingCallAlarm.consumePendingCall(this@MainActivity)
+
+        @JavascriptInterface
         fun pauseVoiceForCall(): Boolean {
             if (!SafetyListenerService.isRunning()) return true
             return try {
@@ -375,7 +418,10 @@ class MainActivity : Activity() {
                 if (previousUserId.isNotEmpty()) BackendQueue.clearForUser(this@MainActivity, previousUserId)
                 preferences.setContacts("")
             }
-            if (cleanToken.isNotEmpty()) BackendQueue.flush(this@MainActivity)
+            if (cleanToken.isNotEmpty()) {
+                BackendQueue.flush(this@MainActivity)
+                PushTokenStore.syncToken(this@MainActivity)
+            }
         }
 
         @JavascriptInterface
@@ -399,6 +445,7 @@ class MainActivity : Activity() {
         fun clearMemberSession() {
             val preferences = SafetyPreferences(this@MainActivity)
             BackendQueue.clearCurrentUser(this@MainActivity)
+            PushTokenStore.unregisterCurrent(this@MainActivity)
             preferences.setToken("")
             preferences.setUserId("")
             preferences.setContacts("")
@@ -482,6 +529,29 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val callId = intent.getStringExtra(IncomingCallActivity.EXTRA_CALL_ID)
+        if (!callId.isNullOrBlank()) {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('thrinetra:native-call', { detail: { callId: ${JSONObject.quote(callId)} } }));",
+                null
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppForegroundState.setForeground(true)
+        PushTokenStore.syncToken(this)
+    }
+
+    override fun onPause() {
+        AppForegroundState.setForeground(false)
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

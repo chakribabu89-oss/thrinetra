@@ -20,3 +20,5 @@ The build script extracts the AAR bytecode and native libraries, then packages o
 Vosk project: https://alphacephei.com/vosk/
 
 JNA project: https://github.com/java-native-access/jna
+
+Firebase Messaging 25.0.1 and its resolved AndroidX/Play-services runtime are kept outside the saved workspace at `/var/tmp/thrinetra-heavy/firebase`. Regenerate them with `python3 android-native/scripts/fetch-firebase-deps.py`. The build reads `firebase-deps.json` from that directory and packages the pinned bytecode without network dependency resolution.

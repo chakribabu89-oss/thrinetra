@@ -236,6 +236,18 @@ export interface ApiSosEvent {
   user: { username: string; metroLine: string };
 }
 
+export interface ApiCallHistory {
+  id: string;
+  callId: string;
+  direction: 'incoming' | 'outgoing';
+  peerName: string;
+  status: 'MISSED' | 'DECLINED' | 'CANCELLED' | 'FAILED' | 'ANSWERED' | 'ENDED';
+  startedAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number;
+}
+
 export interface ApiAuditLog {
   id: string;
   action: string;
@@ -281,6 +293,7 @@ export const api = {
   updateNearbyLocation: (token: string, input: { latitude: number; longitude: number; accuracy?: number; nearbyVisibility: boolean }) => apiRequest<{ location: { latitude: number | null; longitude: number | null; locationAccuracy: number | null; locationSharedAt: string | null; nearbyVisibility: boolean }; station: ApiStationMatch | null }>('/nearby/location', { method: 'PUT', body: JSON.stringify(input) }, token),
   clearNearbyLocation: (token: string) => apiRequest<void>('/nearby/location', { method: 'DELETE' }, token),
   nearby: (token: string, radiusKm: number) => apiRequest<ApiNearbyResponse>(`/nearby?radiusKm=${encodeURIComponent(radiusKm)}`, {}, token),
+  callHistory: (token: string) => apiRequest<{ calls: ApiCallHistory[] }>('/calls/history', {}, token),
   sos: (token: string, location: { eventId?: string; latitude?: number; longitude?: number; accuracy?: number; station?: string; triggerSource?: 'manual' | 'voice' | 'widget' }) => apiRequest<{ event: ApiSosEvent; delivery: { serverReceived: boolean; contactsAttempted: number; contactsConfirmed: number; smsHandedToCarrier: boolean; note: string } }>('/sos', { method: 'POST', body: JSON.stringify(location) }, token),
   activationKey: (token: string) => apiRequest<{ key: string; expiresAt: string }>('/auth/activation-keys', { method: 'POST' }, token),
   adminMembers: (token: string, query = '') => apiRequest<{ members: ApiAdminMember[] }>(`/admin/members${query ? `?query=${encodeURIComponent(query)}` : ''}`, {}, token),

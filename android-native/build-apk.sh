@@ -7,12 +7,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$ROOT/.." && pwd)"
 VENDOR="$ROOT/vendor"
+FIREBASE_DIR="${THRINETRA_FIREBASE_DIR:-/var/tmp/thrinetra-heavy/firebase}"
+GOOGLE_SERVICES="$FIREBASE_DIR/google-services.json"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.cache/android-sdk}}"
 BUILD="${THRINETRA_NATIVE_BUILD:-$HOME/.cache/thrinetra-native-build}"
 KOTLIN_HOME="${KOTLIN_HOME:-$HOME/.cache/kotlin-compiler}"
 BT="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-35/android.jar"
-APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.12-debug.apk"
+APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.13-debug.apk"
 API_URL="${THRINETRA_API_URL:-https://thrinetra.onrender.com/api}"
 KOTLINC="$KOTLIN_HOME/bin/kotlinc"
 KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
@@ -25,7 +27,9 @@ for tool in "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$KOTLINC" "$KOT
   [[ -x "$tool" || -f "$tool" ]] || { echo "Missing Android/Kotlin build tool: $tool" >&2; exit 1; }
 done
 [[ -f "$ANDROID_JAR" ]] || { echo "Missing Android 35 platform: $ANDROID_JAR" >&2; exit 1; }
-for tool in javac zip unzip sha256sum keytool; do
+[[ -f "$GOOGLE_SERVICES" ]] || { echo "Missing Firebase Android config: $GOOGLE_SERVICES" >&2; exit 1; }
+[[ -f "$FIREBASE_DIR/firebase-deps.json" ]] || { echo "Missing Firebase dependency manifest: $FIREBASE_DIR/firebase-deps.json" >&2; exit 1; }
+for tool in javac zip unzip sha256sum keytool python3; do
   command -v "$tool" >/dev/null || { echo "Missing build tool: $tool" >&2; exit 1; }
 done
 for artifact in "$VOSK_AAR" "$JNA_AAR" "$MODEL_ZIP"; do
@@ -35,7 +39,7 @@ done
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/generated" "$BUILD/classes" "$BUILD/kotlin-classes" "$BUILD/dex" \
-  "$BUILD/deps/vosk" "$BUILD/deps/jna" "$BUILD/model" "$BUILD/assets" "$BUILD/native-libs"
+  "$BUILD/deps/vosk" "$BUILD/deps/jna" "$BUILD/deps/firebase" "$BUILD/model" "$BUILD/assets" "$BUILD/native-libs"
 
 echo "[1/10] Extracting vendored Vosk, JNA and the offline model"
 unzip -q "$VOSK_AAR" classes.jar 'jni/*' -d "$BUILD/deps/vosk"
@@ -48,7 +52,28 @@ for abi in arm64-v8a armeabi-v7a; do
   cp "$BUILD/deps/jna/jni/$abi/libjnidispatch.so" "$BUILD/native-libs/lib/$abi/libjnidispatch.so"
 done
 
-echo "[2/10] Compiling resources"
+echo "[2/10] Preparing Firebase Cloud Messaging and Android configuration"
+python3 - "$FIREBASE_DIR/firebase-deps.json" "$BUILD/deps/firebase" "$BUILD/firebase-jars.txt" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+manifest_path, output_dir, list_path = map(Path, sys.argv[1:4])
+output_dir.mkdir(parents=True, exist_ok=True)
+manifest = json.loads(manifest_path.read_text())
+jars = []
+for entry in manifest:
+    for jar in entry.get('jars', []):
+        source = Path(jar)
+        if not source.is_file():
+            raise SystemExit(f'Missing Firebase dependency: {source}')
+        target = output_dir / source.name
+        shutil.copy2(source, target)
+        jars.append(str(target))
+list_path.write_text('\n'.join(jars) + '\n')
+print(f'Prepared {len(jars)} Firebase/AndroidX jars')
+PY
+FIREBASE_CP="$(paste -sd: "$BUILD/firebase-jars.txt")"
+
+echo "[3/10] Compiling resources"
 "$BT/aapt2" compile --dir "$ROOT/res" -o "$BUILD/resources.zip"
 
 echo "[3/10] Linking resources, assets and generating R.java"
@@ -60,6 +85,25 @@ public final class BuildConfig {
     public static final boolean DEBUG = true;
 }
 EOF
+python3 - "$GOOGLE_SERVICES" "$BUILD/generated/com/thrinetra/safety/FirebaseConfig.java" <<'PY'
+import json, sys
+from pathlib import Path
+config = json.loads(Path(sys.argv[1]).read_text())
+client = next(item for item in config['client'] if item['client_info']['android_client_info']['package_name'] == 'com.thrinetra.safety')
+info = config['project_info']
+values = {
+    'APPLICATION_ID': client['client_info']['mobilesdk_app_id'],
+    'PROJECT_ID': info['project_id'],
+    'API_KEY': client['api_key'][0]['current_key'],
+    'GCM_SENDER_ID': info['project_number'],
+    'STORAGE_BUCKET': info.get('storage_bucket', ''),
+}
+lines = ['package com.thrinetra.safety;', 'public final class FirebaseConfig {']
+for key, value in values.items():
+    lines.append(f'    public static final String {key} = {json.dumps(value)};')
+lines.append('}')
+Path(sys.argv[2]).write_text('\n'.join(lines) + '\n')
+PY
 "$BT/aapt2" link \
   -o "$BUILD/base.apk" \
   --manifest "$ROOT/AndroidManifest.xml" \
@@ -70,27 +114,28 @@ EOF
   --min-sdk-version 26 \
   --target-sdk-version 35 \
   --auto-add-overlay \
-  --version-code 14 \
-  --version-name 0.2.12
+  --version-code 15 \
+  --version-name 0.2.13
 
 echo "[4/10] Compiling Java safety core and bundled Vosk/JNA APIs"
 find "$ROOT/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.txt"
 javac -encoding UTF-8 -source 8 -target 8 \
-  -classpath "$ANDROID_JAR:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar" \
+  -classpath "$ANDROID_JAR:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar:$FIREBASE_CP" \
   -d "$BUILD/classes" @"$BUILD/sources.txt"
 (cd "$BUILD/classes" && zip -q -r "$BUILD/classes.jar" .)
 
 echo "[5/10] Compiling Kotlin full-client launcher"
 find "$ROOT/src" -name '*.kt' -print > "$BUILD/kotlin-sources.txt"
 "$KOTLINC" -jvm-target 1.8 -no-reflect \
-  -classpath "$ANDROID_JAR:$BUILD/classes:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar" \
+  -classpath "$ANDROID_JAR:$BUILD/classes:$BUILD/deps/vosk/classes.jar:$BUILD/deps/jna/classes.jar:$FIREBASE_CP" \
   -d "$BUILD/kotlin-classes" @"$BUILD/kotlin-sources.txt"
 (cd "$BUILD/kotlin-classes" && zip -q -r "$BUILD/kotlin-classes.jar" .)
 
 echo "[6/10] Converting Kotlin, Java, Vosk, JNA and stdlib bytecode to DEX"
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD/dex" \
   "$BUILD/kotlin-classes.jar" "$BUILD/classes.jar" \
-  "$BUILD/deps/vosk/classes.jar" "$BUILD/deps/jna/classes.jar" "$KOTLIN_STDLIB"
+  "$BUILD/deps/vosk/classes.jar" "$BUILD/deps/jna/classes.jar" "$KOTLIN_STDLIB" \
+  $(cat "$BUILD/firebase-jars.txt")
 (cd "$BUILD/dex" && zip -q "$BUILD/base.apk" classes.dex)
 
 echo "[7/10] Adding ARM native libraries"

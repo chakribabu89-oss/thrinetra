@@ -99,10 +99,10 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 Output:
 
 ```text
-public/downloads/THRINETRA-0.2.12-debug.apk
+public/downloads/THRINETRA-0.2.13-debug.apk
 ```
 
-The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
+The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle or Compose. Firebase Messaging and the small AndroidX runtime it requires are vendored outside the saved workspace, so the APK build does not resolve network dependencies. Default build intermediates are written to:
 
 ```text
 $HOME/.cache/thrinetra-native-build
@@ -114,17 +114,23 @@ To point the app at another HTTPS API:
 THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.sh
 ```
 
-`BuildConfig.API_BASE_URL` is generated at build time. Do not put passwords, JWT secrets or database credentials in the APK.
+`BuildConfig.API_BASE_URL` and `FirebaseConfig` are generated at build time. For FCM, place the Firebase Android configuration at `/var/tmp/thrinetra-heavy/firebase/google-services.json` (or set `THRINETRA_FIREBASE_DIR`) and keep the resolved dependency manifest at `firebase-deps.json` in the same directory. Regenerate the pinned dependency manifest with `python3 android-native/scripts/fetch-firebase-deps.py` when setting up a new build machine. The Android package name must be `com.thrinetra.safety`. Do not put passwords, JWT secrets, database credentials or the Firebase server private key in the APK.
+
+### Closed/locked-phone incoming calls
+
+Version 0.2.13 registers the installed Android app for Firebase Cloud Messaging after sign-in. The API sends a high-priority data message when an eligible same-shift nearby member starts a call. Android shows a CallStyle notification on Android 12+, a full-screen incoming-call screen where the OS permits it, the caller's name and initials avatar, Answer/Reject actions, a looping ringtone and vibration. Answer opens the WebView call screen; Reject updates the server without opening the app. Calls that time out are recorded as missed and appear in **Nearby → Call history** and **More → Call history**.
+
+The server requires `FCM_SERVICE_ACCOUNT_JSON` or `FCM_SERVICE_ACCOUNT_BASE64` in its private environment. Without it, the app still builds and in-app calling still works, but closed-app push delivery is disabled. FCM delivery can be delayed or blocked by force-stop, Doze, OEM battery controls, missing Google Play services or Android's full-screen-intent policy; physical-device testing is mandatory.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.12 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.12 uses the same replacement certificate as 0.2.8 (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.12**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.13 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.13 uses the same replacement certificate as 0.2.8 (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.13**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
-Version 0.2.12 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `25f9a0b992ced472216e7f92f7ea877e7c987088a316a3feed1a1f61d6385c43` and its size is 63,155,475 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
+Version 0.2.13 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `bb251e93512e3c6a610226bf347809b819887f0bde48d8ce2df7adca26666d14` and its size is 64,941,503 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.2.12-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.13-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
 4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load and your saved trusted contacts sync to Android. Tap the floating **SOS** button to review native protection settings and confirm at least one trusted contact number is present.
@@ -139,7 +145,7 @@ Version 0.2.12 is explicitly signed with APK Signature Schemes v1, v2 and v3 and
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.2.12-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.13-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
@@ -157,7 +163,7 @@ Version 0.2.8 removes the entire loading overlay after the WebView finishes load
 
 The Nearby screen does not use dummy people or a fixed map centre. A verified member must enable shift availability and grant location permission. The browser/Android WebView supplies the real device coordinates, the API stores them until the member turns availability off, and the server returns real opted-in verified members on the same shift within 1, 2 or 5 km in any state. Location is captured once when availability is enabled or when the member taps Refresh; it is not tracked continuously. Exact member coordinates are never returned.
 
-The Nearby map is a privacy-preserving schematic centred on the member's shared location. The API returns each colleague's distance and bearing, not their precise coordinates, and the client places real markers from those values. The list and map include working audio-call and directions actions. Audio calls use Socket.IO signalling and WebRTC with DTLS-SRTP; no phone number is exposed, the recipient must answer, and the caller needs microphone permission. The local microphone track is kept live when the peer connection is created, and the remote audio element is explicitly played; this prevents a call from showing “connected” while sending an already-stopped microphone track. On Android 0.2.12+, the native Vosk listener is paused before WebRTC opens the microphone and resumes after the call, preventing the offline voice service from holding the microphone. The WebView grants only `RESOURCE_AUDIO_CAPTURE` for the trusted THRINETRA origin, even if Chromium also asks for unrelated web resources; this avoids a combined-request denial that could appear as a blocked microphone despite Android permission being granted. Directions open the nearest station when it is close enough, otherwise an approximate area rounded to about 100 metres. A production deployment behind restrictive NAT may require a TURN server.
+The Nearby map is a privacy-preserving schematic centred on the member's shared location. The API returns each colleague's distance and bearing, not their precise coordinates, and the client places real markers from those values. The list and map include working audio-call and directions actions. Audio calls use Socket.IO signalling and WebRTC with DTLS-SRTP; no phone number is exposed, the recipient must answer, and the caller needs microphone permission. The local microphone track is kept live when the peer connection is created, and the remote audio element is explicitly played; this prevents a call from showing “connected” while sending an already-stopped microphone track. On Android 0.2.13+, the native Vosk listener is paused before WebRTC opens the microphone and resumes after the call, preventing the offline voice service from holding the microphone. The WebView grants only `RESOURCE_AUDIO_CAPTURE` for the trusted THRINETRA origin, even if Chromium also asks for unrelated web resources; this avoids a combined-request denial that could appear as a blocked microphone despite Android permission being granted. Directions open the nearest station when it is close enough, otherwise an approximate area rounded to about 100 metres. A production deployment behind restrictive NAT may require a TURN server.
 
 The profile shift selector is saved through `PATCH /api/auth/me`. Nearby queries always compare the saved server-side shift, so changing from B Shift to A Shift immediately stops showing B Shift colleagues. Location or shift changes emit a live `nearby:changed` event so open Nearby screens refresh without a manual reload.
 
@@ -165,9 +171,9 @@ The supplied GISCARTA station export contains 274 EPSG:3857 points. It was conve
 
 ### Black screen or “Couldn’t connect”
 
-The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.12 retains the direct WebView startup with no startup loader overlay. An explicit connection-error screen and retry action appear only after an actual main-page network or HTTP failure.
+The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.13 retains the direct WebView startup with no startup loader overlay. An explicit connection-error screen and retry action appear only after an actual main-page network or HTTP failure.
 
-If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.12. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
+If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.13. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
 
 ## 6. Exact Android permissions
 
@@ -179,14 +185,14 @@ Sensitive permissions are requested at runtime with a rationale. Normal permissi
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS and power Nearby matching when the member enables availability or taps Refresh. There is no continuous or background location upload. |
 | `ACCESS_BACKGROUND_LOCATION` | Separate runtime/settings flow on Android 10+ | Allows location access while the phone is locked. User must choose **Allow all the time**. |
 | `SEND_SMS` | Runtime dangerous, policy-restricted | Send SOS directly to trusted contacts without internet. Google Play generally restricts this permission; direct APK/enterprise distribution and carrier behaviour must be reviewed. |
-| `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification and emergency warning. |
+| `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification, emergency warning and closed/locked-phone incoming-call alerts. |
 | `FOREGROUND_SERVICE` | Normal | Run the visible safety listener. |
 | `FOREGROUND_SERVICE_MICROPHONE` | Normal / Android 14+ | Declare microphone foreground-service use. |
 | `FOREGROUND_SERVICE_LOCATION` | Normal / Android 14+ | Declare location foreground-service use while the safety listener is active. |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Normal | Optional backend SOS receipt and network status. SMS remains the offline path. |
 | `RECEIVE_BOOT_COMPLETED` | Normal | Best-effort listener restart after reboot. Android/OEM policy may still block it. |
 | `WAKE_LOCK` | Normal | Keep recognition alive while the foreground listener is active. This has a battery cost. |
-| `VIBRATE` | Normal | Emergency warning feedback. |
+| `VIBRATE` | Normal | Emergency warning and incoming-call vibration. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Special settings flow | Ask the user to exempt THRINETRA from battery optimisation. Not a silent bypass. |
 | `USE_FULL_SCREEN_INTENT` | Normal with Android 14+ behaviour restriction | Request a full-screen warning. Android may deny full-screen intent to apps that are not approved alarms/calling apps; the notification fallback remains. |
 
@@ -289,6 +295,7 @@ Required secrets/configuration:
 | `JWT_SECRET` | API secret | At least 32 random bytes; rotate with a deliberate session-revocation plan |
 | `JWT_EXPIRES_IN` | API environment | Current default `7d`; the one-year refresh session rotates and can be revoked. Set a shorter access-token lifetime for production if required. |
 | `CLIENT_ORIGIN` | API environment | Exact HTTPS frontend origin |
+| `FCM_SERVICE_ACCOUNT_JSON` or `FCM_SERVICE_ACCOUNT_BASE64` | API secret | Firebase Admin service-account JSON for high-priority nearby-call pushes. Prefer Base64 when the JSON contains newlines. Never commit it. |
 | `VITE_API_URL` | Frontend build environment | Public API URL ending in `/api`; never a secret |
 | `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` | Optional frontend build environment | Test TURN relay configuration for WebRTC. Values are visible in the browser bundle; production should mint short-lived credentials through an authenticated endpoint instead of committing long-term TURN secrets. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | API secrets | Replace seeded demo credentials before first real login |
@@ -303,13 +310,13 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 2. Enable branch protection, required reviews and secret scanning.
 3. In Render, choose **New → Blueprint** and select the repository.
 4. Render reads `render.yaml`.
-5. Add `DATABASE_URL`, `ADMIN_PASSWORD`, `CLIENT_ORIGIN` and `VITE_API_URL` when prompted. Let Render generate `JWT_SECRET` or provide a strong managed secret.
+5. Add `DATABASE_URL`, `ADMIN_PASSWORD`, `CLIENT_ORIGIN`, `VITE_API_URL` and `FCM_SERVICE_ACCOUNT_JSON` (or `FCM_SERVICE_ACCOUNT_BASE64`) when prompted. Let Render generate `JWT_SECRET` or provide a strong managed secret.
 6. Deploy the API and static frontend.
 7. Run `npm --prefix server run prisma:migrate` against the production database from a trusted environment.
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.2.12-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.13-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates

@@ -7,6 +7,8 @@
     <string name="sos_channel">Emergency SOS</string>
     <string name="sos_title">EMERGENCY SOS ACTIVE</string>
     <string name="sos_text">Your trusted contacts are being alerted. Call 112 if you are in immediate danger.</string>
+    <string name="nearby_call_channel">Nearby calls</string>
+    <string name="nearby_call_text">Incoming nearby shift call</string>
     <string name="widget_title">THRINETRA</string>
     <string name="widget_status">Protection active</string>
     <string name="widget_inactive">Protection paused</string>

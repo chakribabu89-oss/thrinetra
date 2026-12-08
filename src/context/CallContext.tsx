@@ -84,6 +84,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const socketRef = useRef(socket);
   const voicePausedRef = useRef(false);
+  const handledIncomingCallIds = useRef(new Set<string>());
   socketRef.current = socket;
 
   const playRemoteAudio = useCallback(() => {
@@ -120,6 +121,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const stopNativeIncomingCall = useCallback((callId?: string) => {
+    try { getNativeBridge()?.clearIncomingCall?.(callId); } catch { /* Web or older APK: no native alert to clear. */ }
+  }, []);
+
   const cleanupMedia = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -134,14 +139,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const closeCall = useCallback(() => {
+    stopNativeIncomingCall(callRef.current?.callId);
     cleanupMedia();
     resumeNativeVoice();
     callRef.current = null;
     setActiveCall(null);
-  }, [cleanupMedia, resumeNativeVoice]);
+  }, [cleanupMedia, resumeNativeVoice, stopNativeIncomingCall]);
 
   const endCall = useCallback((reason: 'ended' | 'declined' | 'cancelled' | 'failed' = 'ended') => {
     const call = callRef.current;
+    stopNativeIncomingCall(call?.callId);
     if (call && socketRef.current?.connected) {
       socketRef.current.emit('call:end', { callId: call.callId, reason });
     }
@@ -154,7 +161,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
     cleanupMedia();
     resumeNativeVoice();
-  }, [cleanupMedia, closeCall, resumeNativeVoice, updateCall]);
+  }, [cleanupMedia, closeCall, resumeNativeVoice, stopNativeIncomingCall, updateCall]);
 
   const createPeerConnection = useCallback((callId: string, peerId: string) => {
     const connection = new RTCPeerConnection({ iceServers });
@@ -245,6 +252,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const answerCall = useCallback(async () => {
     const call = callRef.current;
     if (!call || call.direction !== 'incoming' || !call.offer || !socketRef.current?.connected) return;
+    stopNativeIncomingCall(call.callId);
     let stream: MediaStream;
     try {
       stream = await getMicrophone();
@@ -278,27 +286,40 @@ export function CallProvider({ children }: { children: ReactNode }) {
       showToast(cause instanceof Error ? cause.message : 'Could not answer the call.');
       endCall('failed');
     }
-  }, [createPeerConnection, endCall, getMicrophone, showToast, updateCall]);
+  }, [createPeerConnection, endCall, getMicrophone, showToast, stopNativeIncomingCall, updateCall]);
 
   const declineCall = useCallback(() => endCall('declined'), [endCall]);
 
+  const receiveIncoming = useCallback((payload: { callId: string; caller: CallPeer; offer: RTCSessionDescriptionInit }) => {
+    if (!payload.callId || !payload.caller?.id || !payload.offer) return;
+    if (handledIncomingCallIds.current.has(payload.callId)) return;
+    if (callRef.current) {
+      if (callRef.current.callId === payload.callId) return;
+      socketRef.current?.emit('call:end', { callId: payload.callId, reason: 'declined' });
+      return;
+    }
+    handledIncomingCallIds.current.add(payload.callId);
+    if (handledIncomingCallIds.current.size > 50) {
+      const oldest = handledIncomingCallIds.current.values().next().value;
+      if (oldest) handledIncomingCallIds.current.delete(oldest);
+    }
+    const call: ActiveCall = {
+      callId: payload.callId,
+      peer: payload.caller,
+      direction: 'incoming',
+      status: 'ringing',
+      offer: payload.offer,
+    };
+    callRef.current = call;
+    setActiveCall(call);
+    try {
+      getNativeBridge()?.showIncomingCall?.(payload.callId, payload.caller.username, JSON.stringify(payload));
+    } catch { /* The in-app call screen remains available if native alerts fail. */ }
+  }, []);
+
   useEffect(() => {
     if (!socket) return;
-    const incoming = (payload: { callId: string; caller: CallPeer; offer: RTCSessionDescriptionInit }) => {
-      if (callRef.current) {
-        socket.emit('call:end', { callId: payload.callId, reason: 'declined' });
-        return;
-      }
-      const call: ActiveCall = {
-        callId: payload.callId,
-        peer: payload.caller,
-        direction: 'incoming',
-        status: 'ringing',
-        offer: payload.offer,
-      };
-      callRef.current = call;
-      setActiveCall(call);
-    };
+    const incoming = (payload: { callId: string; caller: CallPeer; offer: RTCSessionDescriptionInit }) => receiveIncoming(payload);
     const accepted = (payload: { callId: string }) => {
       if (callRef.current?.callId === payload.callId) updateCall({ status: 'connecting', error: undefined });
     };
@@ -316,6 +337,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     };
     const ended = (payload: { callId: string; reason: string }) => {
       if (callRef.current?.callId !== payload.callId) return;
+      stopNativeIncomingCall(payload.callId);
       if (payload.reason === 'failed') endCall('failed');
       else {
         updateCall({ status: 'ended' });
@@ -334,16 +356,42 @@ export function CallProvider({ children }: { children: ReactNode }) {
       socket.off('call:signal', signal);
       socket.off('call:ended', ended);
     };
-  }, [cleanupMedia, closeCall, endCall, resumeNativeVoice, showToast, socket, updateCall]);
-
-  useEffect(() => () => {
-    cleanupMedia();
-    resumeNativeVoice();
-  }, [cleanupMedia, resumeNativeVoice]);
+  }, [cleanupMedia, closeCall, endCall, receiveIncoming, resumeNativeVoice, showToast, socket, stopNativeIncomingCall, updateCall]);
 
   useEffect(() => {
-    if (activeCall?.status === 'connected') playRemoteAudio();
-  }, [activeCall?.status, playRemoteAudio]);
+    const consumePending = () => {
+      const bridge = getNativeBridge();
+      if (!bridge?.consumePendingIncomingCall) return;
+      try {
+        const raw = bridge.consumePendingIncomingCall();
+        if (!raw) return;
+        const payload = JSON.parse(raw) as { callId: string; caller: CallPeer; offer: RTCSessionDescriptionInit };
+        receiveIncoming(payload);
+      } catch { /* Ignore malformed or already-consumed native payloads. */ }
+    };
+    consumePending();
+    window.addEventListener('thrinetra:native-call', consumePending);
+    window.addEventListener('focus', consumePending);
+    document.addEventListener('visibilitychange', consumePending);
+    return () => {
+      window.removeEventListener('thrinetra:native-call', consumePending);
+      window.removeEventListener('focus', consumePending);
+      document.removeEventListener('visibilitychange', consumePending);
+    };
+  }, [receiveIncoming]);
+
+  useEffect(() => () => {
+    stopNativeIncomingCall(callRef.current?.callId);
+    cleanupMedia();
+    resumeNativeVoice();
+  }, [cleanupMedia, resumeNativeVoice, stopNativeIncomingCall]);
+
+  useEffect(() => {
+    if (activeCall?.status === 'connected') {
+      stopNativeIncomingCall(activeCall.callId);
+      playRemoteAudio();
+    }
+  }, [activeCall?.status, activeCall?.callId, playRemoteAudio, stopNativeIncomingCall]);
 
   const call = activeCall;
   return (

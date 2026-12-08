@@ -12,6 +12,7 @@ import Home from './pages/Home';
 import Contacts from './pages/Contacts';
 import Commands from './pages/Commands';
 import Nearby from './pages/Nearby';
+import Calls from './pages/Calls';
 import Reports from './pages/Reports';
 import Officers from './pages/Officers';
 import { SafetyPage, SettingsPage } from './pages/Safety';
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/app/contacts" element={withApp(<Contacts />)} />
           <Route path="/app/commands" element={withApp(<Commands />)} />
           <Route path="/app/nearby" element={withApp(<Nearby />)} />
+          <Route path="/app/calls" element={withApp(<Calls />)} />
           <Route path="/app/reports" element={withApp(<Reports />)} />
           <Route path="/app/officers" element={withApp(<Officers />)} />
           <Route path="/app/safety" element={withApp(<SafetyPage />)} />

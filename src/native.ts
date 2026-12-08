@@ -4,6 +4,10 @@ export interface ThrinetraNativeBridge {
   getWebMicrophoneStatus?(): string;
   pauseVoiceForCall?(): boolean;
   resumeVoiceAfterCall?(): boolean;
+  ensureCallNotificationPermission?(): boolean;
+  showIncomingCall?(callId: string, callerName: string, payloadJson: string): boolean;
+  clearIncomingCall?(callId?: string): boolean;
+  consumePendingIncomingCall?(): string | null;
   getEmergencyCommand(): string;
   setEmergencyCommand(command: string): boolean;
   openProtection(): void;

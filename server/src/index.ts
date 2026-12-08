@@ -13,10 +13,14 @@ import { nearbyRouter } from '../routes/nearby';
 import { reportsRouter } from '../routes/reports';
 import { officersRouter } from '../routes/officers';
 import { adminRouter } from '../routes/admin';
+import { devicesRouter } from '../routes/devices';
+import { callsRouter } from '../routes/calls';
 import { errorHandler } from './middleware/error';
+import { requireAuth, requireVerified } from './middleware/auth';
 import { verifyToken } from './lib/auth';
 import { prisma } from './lib/prisma';
 import { distanceMeters } from './lib/stations';
+import { isPushConfigured, sendCallCancelledPush, sendIncomingCallPush } from './lib/push';
 
 const app = express();
 const httpServer = createServer(app);
@@ -29,7 +33,7 @@ if (clientOrigin) app.use(cors({ origin: clientOrigin, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'thrinetra-api', time: new Date().toISOString() }));
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'thrinetra-api', pushConfigured: isPushConfigured(), time: new Date().toISOString() }));
 app.use('/api/auth', authRouter);
 app.use('/api/contacts', contactsRouter);
 app.use('/api/sos', sosRouter);
@@ -37,6 +41,18 @@ app.use('/api/nearby', nearbyRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/officers', officersRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/devices', devicesRouter);
+app.use('/api/calls', callsRouter);
+
+app.post('/api/calls/:callId/decline', requireAuth, requireVerified, (req, res) => {
+  const call = activeCalls.get(req.params.callId);
+  if (!call || call.calleeId !== req.user!.id || call.status !== 'ringing') {
+    res.status(404).json({ error: 'This call is no longer available.' });
+    return;
+  }
+  finishCall(call.id, 'declined');
+  res.json({ ok: true });
+});
 
 // Serve the built web app from the same origin as the API. This removes the
 // extra preview/reverse-proxy hop and keeps HTTP, Socket.IO and static assets
@@ -72,8 +88,11 @@ interface ActiveCall {
   id: string;
   callerId: string;
   calleeId: string;
+  callerName: string;
+  offer: { type: string; sdp: string };
   status: 'ringing' | 'accepted';
   createdAt: number;
+  answeredAt?: number;
   timeout: NodeJS.Timeout;
 }
 
@@ -87,6 +106,25 @@ function finishCall(callId: string, reason: string) {
   activeCalls.delete(callId);
   io.to(`user:${call.callerId}`).emit('call:ended', { callId, reason });
   io.to(`user:${call.calleeId}`).emit('call:ended', { callId, reason });
+
+  const endedAt = new Date();
+  const durationSeconds = call.answeredAt
+    ? Math.max(0, Math.floor((endedAt.getTime() - call.answeredAt) / 1000))
+    : 0;
+  const status = reason === 'declined'
+    ? 'DECLINED'
+    : reason === 'cancelled'
+      ? 'CANCELLED'
+      : reason === 'failed'
+        ? 'FAILED'
+        : call.status === 'accepted'
+          ? 'ENDED'
+          : 'MISSED';
+  void prisma.callHistory.updateMany({
+    where: { callId },
+    data: { status, endedAt, durationSeconds },
+  }).catch((error) => console.warn('[calls] Could not update call history', error));
+  void sendCallCancelledPush(call.calleeId, callId).catch(() => undefined);
 }
 
 function userHasActiveCall(userId: string) {
@@ -133,22 +171,39 @@ function registerCallHandlers(socket: Socket) {
       if (!(await canCallNearbyMember(auth.sub, toUserId))) {
         throw new Error('Calls are available only between opted-in, verified members on the same shift within 5 km.');
       }
-      const callee = await prisma.user.findUnique({ where: { id: toUserId }, select: { username: true } });
+      const [callee, caller] = await Promise.all([
+        prisma.user.findUnique({ where: { id: toUserId }, select: { username: true } }),
+        prisma.user.findUnique({ where: { id: auth.sub }, select: { username: true } }),
+      ]);
       if (!callee) throw new Error('That member is no longer available.');
+      const callerName = caller?.username ?? 'Nearby member';
+      const normalizedOffer = { type: 'offer', sdp: offer.sdp };
       const call: ActiveCall = {
         id: callId,
         callerId: auth.sub,
         calleeId: toUserId,
+        callerName,
+        offer: normalizedOffer,
         status: 'ringing',
         createdAt: Date.now(),
         timeout: setTimeout(() => finishCall(callId, 'timeout'), CALL_RING_TIMEOUT_MS),
       };
       activeCalls.set(callId, call);
+      await prisma.callHistory.create({
+        data: { callId, callerId: auth.sub, calleeId: toUserId, status: 'MISSED', startedAt: new Date(call.createdAt) },
+      }).catch((error) => console.warn('[calls] Could not create call history', error));
       io.to(`user:${toUserId}`).emit('call:incoming', {
         callId,
-        caller: { id: auth.sub, username: (await prisma.user.findUnique({ where: { id: auth.sub }, select: { username: true } }))?.username ?? 'Nearby member' },
-        offer: { type: 'offer', sdp: offer.sdp },
+        caller: { id: auth.sub, username: callerName },
+        offer: normalizedOffer,
       });
+      void sendIncomingCallPush({
+        calleeId: toUserId,
+        callId,
+        callerId: auth.sub,
+        callerName,
+        offer: normalizedOffer,
+      }).catch(() => undefined);
       ack?.({ ok: true });
     } catch (cause) {
       ack?.({ ok: false, error: cause instanceof Error ? cause.message : 'Could not start the call.' });
@@ -163,7 +218,13 @@ function registerCallHandlers(socket: Socket) {
     }
     clearTimeout(call.timeout);
     call.status = 'accepted';
+    call.answeredAt = Date.now();
+    void prisma.callHistory.updateMany({
+      where: { callId: call.id },
+      data: { status: 'ANSWERED', answeredAt: new Date(call.answeredAt) },
+    }).catch((error) => console.warn('[calls] Could not mark call answered', error));
     io.to(`user:${call.callerId}`).emit('call:accepted', { callId: call.id });
+    void sendCallCancelledPush(call.calleeId, call.id).catch(() => undefined);
     ack?.({ ok: true });
   });
 

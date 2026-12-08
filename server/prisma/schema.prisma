@@ -59,6 +59,41 @@ model User {
   comments       Comment[]
   sosEvents      SosEvent[]
   auditLogs      AuditLog[]
+  deviceTokens   DeviceToken[]
+  callerCalls    CallHistory[]   @relation("CallerCalls")
+  calleeCalls    CallHistory[]   @relation("CalleeCalls")
+}
+
+model DeviceToken {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  platform   String   @default("ANDROID")
+  active     Boolean  @default(true)
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, active])
+}
+
+model CallHistory {
+  id              String    @id @default(cuid())
+  callId          String    @unique
+  callerId        String
+  caller          User      @relation("CallerCalls", fields: [callerId], references: [id], onDelete: Cascade)
+  calleeId        String
+  callee          User      @relation("CalleeCalls", fields: [calleeId], references: [id], onDelete: Cascade)
+  status          String    @default("MISSED")
+  startedAt       DateTime  @default(now())
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  durationSeconds Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  @@index([callerId, startedAt])
+  @@index([calleeId, startedAt])
 }
 
 model Contact {
