@@ -52,10 +52,6 @@ export default function Nearby() {
     if (!liveMode || !sharing || !token) return;
 
     let active = true;
-    let watchId: number | null = null;
-    let lastUploadAt = 0;
-    let lastPosition: { latitude: number; longitude: number } | null = null;
-
     setStatus('locating');
     setError('');
 
@@ -72,32 +68,19 @@ export default function Nearby() {
       setError('');
     };
 
-    const sendPosition = async (position: GeolocationPosition, force = false) => {
+    const sendPosition = async (position: GeolocationPosition) => {
       if (!active) return;
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-      const now = Date.now();
-      const movedMeters = lastPosition
-        ? Math.hypot(
-            (latitude - lastPosition.latitude) * 111320,
-            (longitude - lastPosition.longitude) * 111320 * Math.cos((latitude * Math.PI) / 180),
-          )
-        : Infinity;
-      if (!force && now - lastUploadAt < 30000 && movedMeters < 25) return;
-      lastUploadAt = now;
-      lastPosition = { latitude, longitude };
-
       try {
         const result = await api.updateNearbyLocation(token, {
-          latitude,
-          longitude,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
           accuracy: position.coords.accuracy,
           nearbyVisibility: true,
         });
         if (!active) return;
         setLocation({
-          latitude,
-          longitude,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
           accuracy: position.coords.accuracy,
           station: result.station,
           updatedAt: result.location.locationSharedAt,
@@ -139,16 +122,13 @@ export default function Nearby() {
       return;
     }
 
-    watchId = navigator.geolocation.watchPosition(
+    navigator.geolocation.getCurrentPosition(
       (position) => { void sendPosition(position); },
       handleLocationError,
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
     );
 
-    return () => {
-      active = false;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    };
+    return () => { active = false; };
   }, [liveMode, sharing, token, refreshKey, updateSettings]);
 
   useEffect(() => {
@@ -159,9 +139,9 @@ export default function Nearby() {
         setLocation((current) => current ? { ...current, station: result.station, updatedAt: result.locationUpdatedAt } : current);
       })
       .catch((cause: unknown) => {
-        if (cause instanceof ApiError && cause.status === 410) {
+        if (cause instanceof ApiError && cause.status === 400) {
           setStatus('error');
-          setError('Your location is stale. Tap Refresh to find nearby members again.');
+          setError('Location is not stored. Tap Refresh to find nearby members again.');
         }
       });
   }, [radius, liveMode, sharing, token, status]);
@@ -264,7 +244,7 @@ export default function Nearby() {
               <div className="empty-state nearby-empty">
                 <Users size={32} />
                 <h3>No real colleagues within {radius} km</h3>
-                <p>Only verified members on your shift who opted in and shared a recent location appear here. Try a larger radius or check back later.</p>
+                <p>Only verified members on your shift who opted in and shared their location appear here. Try a larger radius or check back later.</p>
               </div>
             )}
 
@@ -279,7 +259,7 @@ export default function Nearby() {
 
           <div className="notice notice-blue">
             <ShieldCheck size={18} />
-            <span>Only real, opted-in, verified members on the same shift appear. Exact coordinates are never returned. Location updates while this screen is open and stored results expire after 15 minutes.</span>
+            <span>Only real, opted-in, verified members on the same shift appear, in any state. Exact coordinates are never returned. Your location is stored until you turn availability off; tap Refresh to update it.</span>
           </div>
         </>
       )}

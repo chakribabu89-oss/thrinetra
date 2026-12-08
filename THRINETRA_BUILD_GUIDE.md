@@ -155,7 +155,7 @@ Version 0.2.8 removes the entire loading overlay after the WebView finishes load
 
 ### Real nearby location matching
 
-The Nearby screen does not use dummy people or a fixed map centre. A verified member must enable shift availability and grant location permission. The browser/Android WebView supplies the real device coordinates, the API stores them with a 15-minute freshness limit, and the server returns only real opted-in verified members on the same shift within 1, 2 or 5 km. Exact member coordinates are never returned.
+The Nearby screen does not use dummy people or a fixed map centre. A verified member must enable shift availability and grant location permission. The browser/Android WebView supplies the real device coordinates, the API stores them until the member turns availability off, and the server returns real opted-in verified members on the same shift within 1, 2 or 5 km in any state. Location is captured once when availability is enabled or when the member taps Refresh; it is not tracked continuously. Exact member coordinates are never returned.
 
 The supplied GISCARTA station export contains 274 EPSG:3857 points. It was converted to WGS84 and normalised to 257 unique Delhi/NCR station names in `server/src/data/delhiMetroStations.json`. Nearest-station matching uses haversine distance and returns no station outside the Delhi/NCR coverage bounds, so a Hyderabad location is not mislabelled as a Delhi station. The export has no authoritative line membership or entrance-level coordinates, so station matching is approximate and manual station confirmation may still be needed.
 
@@ -172,7 +172,7 @@ Sensitive permissions are requested at runtime with a rationale. Normal permissi
 | Permission | Type | Why it is needed / limitation |
 |---|---|---|
 | `RECORD_AUDIO` | Runtime dangerous | Continuous on-device Vosk recognition while protection is enabled. Audio is streamed to the local model and is never saved or uploaded. |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS and power the Nearby screen while it is open and availability is enabled. There is no background continuous location upload. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS and power Nearby matching when the member enables availability or taps Refresh. There is no continuous or background location upload. |
 | `ACCESS_BACKGROUND_LOCATION` | Separate runtime/settings flow on Android 10+ | Allows location access while the phone is locked. User must choose **Allow all the time**. |
 | `SEND_SMS` | Runtime dangerous, policy-restricted | Send SOS directly to trusted contacts without internet. Google Play generally restricts this permission; direct APK/enterprise distribution and carrier behaviour must be reviewed. |
 | `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification and emergency warning. |

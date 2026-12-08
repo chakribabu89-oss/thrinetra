@@ -8,9 +8,6 @@ import { distanceMeters, nearestMetroStation } from '../src/lib/stations';
 export const nearbyRouter = Router();
 nearbyRouter.use(requireAuth, requireVerified);
 
-const LOCATION_MAX_AGE_MS = 15 * 60 * 1000;
-const MAX_CANDIDATE_ACCURACY_M = 2000;
-
 const locationSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -71,10 +68,6 @@ nearbyRouter.get('/', asyncHandler(async (req, res) => {
   if (!currentUser.nearbyVisibility || currentUser.latitude === null || currentUser.longitude === null) {
     return res.status(400).json({ error: 'Turn on shift availability and share your current location first.' });
   }
-  if (!currentUser.locationSharedAt || Date.now() - currentUser.locationSharedAt.getTime() > LOCATION_MAX_AGE_MS) {
-    return res.status(410).json({ error: 'Your location is stale. Refresh your location and try again.' });
-  }
-
   const candidates = await prisma.user.findMany({
     where: {
       id: { not: currentUser.id },
@@ -83,11 +76,6 @@ nearbyRouter.get('/', asyncHandler(async (req, res) => {
       shift: currentUser.shift,
       latitude: { not: null },
       longitude: { not: null },
-      locationSharedAt: { gte: new Date(Date.now() - LOCATION_MAX_AGE_MS) },
-      OR: [
-        { locationAccuracy: null },
-        { locationAccuracy: { lte: MAX_CANDIDATE_ACCURACY_M } },
-      ],
     },
     select: {
       id: true,
