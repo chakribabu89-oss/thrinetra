@@ -99,7 +99,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 Output:
 
 ```text
-public/downloads/THRINETRA-0.2.11-debug.apk
+public/downloads/THRINETRA-0.2.12-debug.apk
 ```
 
 The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
@@ -118,13 +118,13 @@ THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.11 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.11 uses the same replacement certificate as 0.2.8 (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.11**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.12 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.12 uses the same replacement certificate as 0.2.8 (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.12**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
-Version 0.2.11 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `46898ece2feb58f0312f2b464f27993683f4712c132f3c7701983225dd4f9128` and its size is 63,155,475 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
+Version 0.2.12 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `25f9a0b992ced472216e7f92f7ea877e7c987088a316a3feed1a1f61d6385c43` and its size is 63,155,475 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.2.11-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.12-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
 4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load and your saved trusted contacts sync to Android. Tap the floating **SOS** button to review native protection settings and confirm at least one trusted contact number is present.
@@ -139,7 +139,7 @@ Version 0.2.11 is explicitly signed with APK Signature Schemes v1, v2 and v3 and
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.2.11-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.12-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
@@ -157,7 +157,7 @@ Version 0.2.8 removes the entire loading overlay after the WebView finishes load
 
 The Nearby screen does not use dummy people or a fixed map centre. A verified member must enable shift availability and grant location permission. The browser/Android WebView supplies the real device coordinates, the API stores them until the member turns availability off, and the server returns real opted-in verified members on the same shift within 1, 2 or 5 km in any state. Location is captured once when availability is enabled or when the member taps Refresh; it is not tracked continuously. Exact member coordinates are never returned.
 
-The Nearby map is a privacy-preserving schematic centred on the member's shared location. The API returns each colleague's distance and bearing, not their precise coordinates, and the client places real markers from those values. The list and map include working audio-call and directions actions. Audio calls use Socket.IO signalling and WebRTC with DTLS-SRTP; no phone number is exposed, the recipient must answer, and the caller needs microphone permission. On Android 0.2.11+, the native Vosk listener is paused before WebRTC opens the microphone and resumes after the call, preventing the offline voice service from holding the microphone. The WebView grants only `RESOURCE_AUDIO_CAPTURE` for the trusted THRINETRA origin, even if Chromium also asks for unrelated web resources; this avoids a combined-request denial that could appear as a blocked microphone despite Android permission being granted. Directions open the nearest station when it is close enough, otherwise an approximate area rounded to about 100 metres. A production deployment behind restrictive NAT may require a TURN server.
+The Nearby map is a privacy-preserving schematic centred on the member's shared location. The API returns each colleague's distance and bearing, not their precise coordinates, and the client places real markers from those values. The list and map include working audio-call and directions actions. Audio calls use Socket.IO signalling and WebRTC with DTLS-SRTP; no phone number is exposed, the recipient must answer, and the caller needs microphone permission. The local microphone track is kept live when the peer connection is created, and the remote audio element is explicitly played; this prevents a call from showing “connected” while sending an already-stopped microphone track. On Android 0.2.12+, the native Vosk listener is paused before WebRTC opens the microphone and resumes after the call, preventing the offline voice service from holding the microphone. The WebView grants only `RESOURCE_AUDIO_CAPTURE` for the trusted THRINETRA origin, even if Chromium also asks for unrelated web resources; this avoids a combined-request denial that could appear as a blocked microphone despite Android permission being granted. Directions open the nearest station when it is close enough, otherwise an approximate area rounded to about 100 metres. A production deployment behind restrictive NAT may require a TURN server.
 
 The profile shift selector is saved through `PATCH /api/auth/me`. Nearby queries always compare the saved server-side shift, so changing from B Shift to A Shift immediately stops showing B Shift colleagues. Location or shift changes emit a live `nearby:changed` event so open Nearby screens refresh without a manual reload.
 
@@ -165,9 +165,9 @@ The supplied GISCARTA station export contains 274 EPSG:3857 points. It was conve
 
 ### Black screen or “Couldn’t connect”
 
-The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.11 retains the direct WebView startup with no startup loader overlay. An explicit connection-error screen and retry action appear only after an actual main-page network or HTTP failure.
+The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.12 retains the direct WebView startup with no startup loader overlay. An explicit connection-error screen and retry action appear only after an actual main-page network or HTTP failure.
 
-If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.11. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
+If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.12. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
 
 ## 6. Exact Android permissions
 
@@ -309,7 +309,7 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.2.11-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.12-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates

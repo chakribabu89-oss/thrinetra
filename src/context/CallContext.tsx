@@ -86,6 +86,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const voicePausedRef = useRef(false);
   socketRef.current = socket;
 
+  const playRemoteAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = false;
+    audio.volume = 1;
+    void audio.play().catch(() => undefined);
+  }, []);
+
   const updateCall = useCallback((update: Partial<ActiveCall> | null) => {
     setActiveCall((current) => {
       const next = update === null ? null : current ? { ...current, ...update } : current;
@@ -149,7 +157,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, [cleanupMedia, closeCall, resumeNativeVoice, updateCall]);
 
   const createPeerConnection = useCallback((callId: string, peerId: string) => {
-    cleanupMedia();
     const connection = new RTCPeerConnection({ iceServers });
     peerRef.current = connection;
     connection.onicecandidate = (event) => {
@@ -164,7 +171,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     connection.ontrack = (event) => {
       if (audioRef.current) {
         audioRef.current.srcObject = event.streams[0] ?? new MediaStream([event.track]);
-        void audioRef.current.play().catch(() => undefined);
+        playRemoteAudio();
       }
     };
     connection.onconnectionstatechange = () => {
@@ -172,7 +179,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (connection.connectionState === 'failed') endCall('failed');
     };
     return connection;
-  }, [cleanupMedia, endCall, updateCall]);
+  }, [endCall, playRemoteAudio, updateCall]);
 
   const getMicrophone = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('This device or WebView does not support microphone calls.');
@@ -213,7 +220,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     setActiveCall(call);
     try {
       const connection = createPeerConnection(callId, peer.id);
-      stream.getTracks().forEach((track) => connection.addTrack(track, stream));
+      stream.getTracks().forEach((track) => {
+        track.enabled = true;
+        connection.addTrack(track, stream);
+      });
       const offer = await connection.createOffer();
       await connection.setLocalDescription(offer);
       socketRef.current.emit('call:invite', {
@@ -245,7 +255,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
     try {
       const connection = createPeerConnection(call.callId, call.peer.id);
-      stream.getTracks().forEach((track) => connection.addTrack(track, stream));
+      stream.getTracks().forEach((track) => {
+        track.enabled = true;
+        connection.addTrack(track, stream);
+      });
       await connection.setRemoteDescription(call.offer);
       const answer = await connection.createAnswer();
       await connection.setLocalDescription(answer);
@@ -328,11 +341,23 @@ export function CallProvider({ children }: { children: ReactNode }) {
     resumeNativeVoice();
   }, [cleanupMedia, resumeNativeVoice]);
 
+  useEffect(() => {
+    if (activeCall?.status === 'connected') playRemoteAudio();
+  }, [activeCall?.status, playRemoteAudio]);
+
   const call = activeCall;
   return (
     <CallContext.Provider value={{ activeCall, startCall, answerCall, declineCall, endCall: () => endCall(), closeCall }}>
       {children}
-      <audio ref={audioRef} autoPlay playsInline hidden />
+      <audio
+        ref={audioRef}
+        autoPlay
+        playsInline
+        aria-hidden="true"
+        onCanPlay={playRemoteAudio}
+        onLoadedMetadata={playRemoteAudio}
+        style={{ position: 'fixed', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+      />
       <Modal open={Boolean(call)} onClose={() => call && call.status !== 'connected' && endCall()} title="Internet audio call">
         {call && (
           <div className="call-screen">
