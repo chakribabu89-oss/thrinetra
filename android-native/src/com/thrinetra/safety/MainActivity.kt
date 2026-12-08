@@ -37,6 +37,7 @@ import org.json.JSONArray
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var connectionPanel: LinearLayout
+    private lateinit var connectionOverlay: View
     private lateinit var connectionTitle: TextView
     private lateinit var connectionDetail: TextView
     private lateinit var connectionSpinner: ProgressBar
@@ -120,6 +121,7 @@ class MainActivity : Activity() {
             isFillViewport = true
         }
         scroll.addView(connectionPanel)
+        connectionOverlay = scroll
         connectionSpinner = ProgressBar(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -167,6 +169,7 @@ class MainActivity : Activity() {
         connectionTitle.text = "THRINETRA"
         connectionDetail.text = "Loading your safety dashboard…\n\nThe first connection can take up to a minute."
         connectionPanel.visibility = View.VISIBLE
+        connectionOverlay.visibility = View.VISIBLE
         webView.visibility = View.INVISIBLE
     }
 
@@ -177,12 +180,14 @@ class MainActivity : Activity() {
         connectionTitle.text = "Couldn't connect"
         connectionDetail.text = "THRINETRA needs an internet connection to load your account. The server may also be starting up.\n\nCheck your connection, then tap RETRY."
         connectionPanel.visibility = View.VISIBLE
+        connectionOverlay.visibility = View.VISIBLE
         webView.visibility = View.INVISIBLE
     }
 
     private fun showWebContent() {
         mainHandler.removeCallbacks(connectionTimeout)
         connectionPanel.visibility = View.GONE
+        connectionOverlay.visibility = View.GONE
         webView.visibility = View.VISIBLE
     }
 

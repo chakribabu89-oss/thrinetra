@@ -99,7 +99,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 Output:
 
 ```text
-public/downloads/THRINETRA-0.2.6-debug.apk
+public/downloads/THRINETRA-0.2.7-debug.apk
 ```
 
 The script compiles the Kotlin full-client launcher and the framework-only Java safety core directly with `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It uses no Gradle, Compose, AndroidX or network dependency resolution. Default build intermediates are written to:
@@ -118,13 +118,13 @@ THRINETRA_API_URL="https://your-api.example.com/api" ./android-native/build-apk.
 
 ### Debug signing limitation
 
-The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.6 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.6 uses a replacement certificate (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.6**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
+The included APK is signed with a locally generated **debug key** stored at `$HOME/.cache/thrinetra-debug.keystore` so repeated 0.2.7 test builds can update the installed app. It is suitable for controlled testing only. The original debug keystore was lost during workspace cleanup, so 0.2.7 uses a replacement certificate (`64471050bd79e81eae1fba71c597c10ae64451b0d4a2a143b2d613ffc9d56c59`). **Uninstall 0.2.4 or earlier once before installing 0.2.7**; otherwise Android rejects the update with “App not installed.” Uninstalling clears local Android settings and contacts, but does not delete the web account. A release must use a protected release keystore, a unique application ID, versioning, reproducible build records and an approved signing process. Never commit the release keystore or its passwords.
 
-Version 0.2.6 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `8396f953ba6e17fe81f92629e1a15f0df86f91c64e34790717454cc8dab64c84` and its size is 63,155,475 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
+Version 0.2.7 is explicitly signed with APK Signature Schemes v1, v2 and v3 and sets `android:extractNativeLibs="true"` for broader OEM installer compatibility. Its SHA-256 is `5b34b12fb7ed4e5e57e92542790f43350d08f18e9ca052edcbc89ff598d0e3e1` and its size is 63,155,475 bytes. A download on the phone must report that same size; a different size indicates a truncated or altered download.
 
 ## 5. Install on a physical Android device
 
-1. Copy `THRINETRA-0.2.6-debug.apk` to the phone, or connect it with USB debugging.
+1. Copy `THRINETRA-0.2.7-debug.apk` to the phone, or connect it with USB debugging.
 2. Open the APK. Android may require **Allow from this source** for the browser or file manager used.
 3. Install it. This is a direct test build, not a Google Play release.
 4. Open THRINETRA. The app starts at the login/create-account screen, not the public website. After sign-in, the complete home and inner screens load and your saved trusted contacts sync to Android. Tap the floating **SOS** button to review native protection settings and confirm at least one trusted contact number is present.
@@ -139,17 +139,21 @@ Version 0.2.6 is explicitly signed with APK Signature Schemes v1, v2 and v3 and 
 Example USB install:
 
 ```bash
-adb install -r public/downloads/THRINETRA-0.2.6-debug.apk
+adb install -r public/downloads/THRINETRA-0.2.7-debug.apk
 adb shell am start -n com.thrinetra.safety/.MainActivity
 ```
 
 Do not use a production/personal emergency contact for the first drill. Use consenting test recipients.
 
+### Touch controls fixed in 0.2.7
+
+Version 0.2.7 removes the entire loading overlay after the WebView finishes loading. In 0.2.5/0.2.6 an invisible overlay could remain on top and block touches even though the page looked normal. Install 0.2.7 over 0.2.6; no uninstall is needed because both use the same signing key.
+
 ### Black screen or “Couldn’t connect”
 
-The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.6 replaces the old blank dark screen with a loading indicator, a 30-second retry prompt and an explicit connection-error screen. A Render service that is starting up can take longer than 30 seconds; the page can still finish loading after the retry prompt appears.
+The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.7 replaces the old blank dark screen with a loading indicator, a 30-second retry prompt and an explicit connection-error screen. A Render service that is starting up can take longer than 30 seconds; the page can still finish loading after the retry prompt appears.
 
-If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.6. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
+If an older APK stays black, first open `https://thrinetra.onrender.com` in the phone browser. If that also fails, check mobile data/Wi-Fi, VPN, airplane mode and the phone date/time. If the browser works, force-stop THRINETRA and reopen it, then tap **RETRY** on 0.2.7. Do not treat a loading failure as an SOS confirmation; use the phone dialer or a tested native SMS path in a real emergency.
 
 ## 6. Exact Android permissions
 
@@ -289,7 +293,7 @@ Never commit `.env`, private keys, release keystores, database dumps, real membe
 8. Seed only demo/staging data. Do not seed production with fake officer contacts.
 9. Add a custom domain and HTTPS.
 10. Add the SPA rewrite `/* → /index.html` for React Router.
-11. Confirm the APK is present at `/downloads/THRINETRA-0.2.6-debug.apk` after the frontend build.
+11. Confirm the APK is present at `/downloads/THRINETRA-0.2.7-debug.apk` after the frontend build.
 12. Verify `GET /api/health`, protected-route `401` responses and CORS from the real frontend origin.
 
 ## 12. Production release gates
