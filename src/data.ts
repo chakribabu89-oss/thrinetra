@@ -34,19 +34,6 @@ export interface Contact {
   verified: boolean;
 }
 
-export interface NearbyMember {
-  id: string;
-  name: string;
-  line: string;
-  distance: string;
-  shift: Shift;
-  station: string;
-  initials: string;
-  color: string;
-  available: boolean;
-  verified: boolean;
-}
-
 export interface ReportComment {
   id: string;
   author: string;
@@ -113,57 +100,6 @@ export const demoMember: Member = {
 
 export const initialContacts: Contact[] = [
   { id: 'c1', name: 'Father', phone: '9876543210', relationship: 'Family', verified: true },
-];
-
-export const nearbyMembers: NearbyMember[] = [
-  {
-    id: 'n1',
-    name: 'Priya Verma',
-    line: 'Blue Line',
-    distance: '240 m',
-    shift: 'B Shift',
-    station: 'Rajiv Chowk',
-    initials: 'PV',
-    color: '#d4af37',
-    available: true,
-    verified: true,
-  },
-  {
-    id: 'n2',
-    name: 'Sneha Reddy',
-    line: 'Blue Line',
-    distance: '460 m',
-    shift: 'B Shift',
-    station: 'Barakhamba Road',
-    initials: 'SR',
-    color: '#e8798d',
-    available: true,
-    verified: true,
-  },
-  {
-    id: 'n3',
-    name: 'Kavya Singh',
-    line: 'Yellow Line',
-    distance: '720 m',
-    shift: 'B Shift',
-    station: 'Karol Bagh',
-    initials: 'KS',
-    color: '#7dd3fc',
-    available: true,
-    verified: true,
-  },
-  {
-    id: 'n4',
-    name: 'Ritu Das',
-    line: 'Green Line',
-    distance: '890 m',
-    shift: 'B Shift',
-    station: 'Inderlok',
-    initials: 'RD',
-    color: '#a7f3d0',
-    available: false,
-    verified: true,
-  },
 ];
 
 export const initialReports: SafetyReport[] = [
@@ -303,31 +239,15 @@ export const initialAlerts: AppAlert[] = [
     type: 'report',
     read: false,
   },
-  {
-    id: 'a3',
-    title: 'Priya is available nearby',
-    message: 'A verified colleague on B Shift is available within 500 m.',
-    time: '3h ago',
-    type: 'shift',
-    read: true,
-  },
-  {
-    id: 'a4',
-    title: 'Missed internet call',
-    message: 'Sneha Reddy tried to reach you through THRINETRA.',
-    time: 'Yesterday',
-    type: 'call',
-    read: true,
-  },
 ];
 
 export const defaultSettings: SafetySettings = {
   voiceTrigger: true,
-  locationSharing: true,
+  locationSharing: false,
   backgroundLocation: false,
   smsFallback: true,
   lockScreenDetails: false,
-  nearbyVisibility: true,
+  nearbyVisibility: false,
   soundFeedback: true,
 };
 

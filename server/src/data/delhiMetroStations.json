@@ -1,0 +1,1848 @@
+{
+  "source": "GISCARTA Stations export supplied by project owner",
+  "sourceCrs": "EPSG:3857",
+  "storedCrs": "EPSG:4326",
+  "coverage": "Delhi/NCR",
+  "stations": [
+    {
+      "id": "dl-adarsh-nagar",
+      "name": "Adarsh Nagar",
+      "latitude": 28.7165805,
+      "longitude": 77.1704223,
+      "lines": []
+    },
+    {
+      "id": "dl-aiims",
+      "name": "AIIMS",
+      "latitude": 28.5668602,
+      "longitude": 77.2078058,
+      "lines": []
+    },
+    {
+      "id": "dl-akshardham",
+      "name": "Akshardham",
+      "latitude": 28.618408,
+      "longitude": 77.2791867,
+      "lines": []
+    },
+    {
+      "id": "dl-alpha-1",
+      "name": "Alpha 1",
+      "latitude": 28.4710345,
+      "longitude": 77.5127373,
+      "lines": []
+    },
+    {
+      "id": "dl-anand-vihar",
+      "name": "Anand Vihar",
+      "latitude": 28.6467247,
+      "longitude": 77.3157033,
+      "lines": [
+        "Blue Line",
+        "Pink Line"
+      ]
+    },
+    {
+      "id": "dl-arjan-garh",
+      "name": "Arjan Garh",
+      "latitude": 28.4807352,
+      "longitude": 77.1257622,
+      "lines": []
+    },
+    {
+      "id": "dl-arthala",
+      "name": "Arthala",
+      "latitude": 28.676999,
+      "longitude": 77.3918919,
+      "lines": []
+    },
+    {
+      "id": "dl-ashok-park-main",
+      "name": "Ashok Park Main",
+      "latitude": 28.6716045,
+      "longitude": 77.155291,
+      "lines": []
+    },
+    {
+      "id": "dl-ashram",
+      "name": "Ashram",
+      "latitude": 28.5724231,
+      "longitude": 77.2585979,
+      "lines": []
+    },
+    {
+      "id": "dl-azadpur",
+      "name": "Azadpur",
+      "latitude": 28.7064134,
+      "longitude": 77.1811605,
+      "lines": [
+        "Pink Line",
+        "Yellow Line"
+      ]
+    },
+    {
+      "id": "dl-badarpur",
+      "name": "Badarpur",
+      "latitude": 28.493281,
+      "longitude": 77.3030338,
+      "lines": []
+    },
+    {
+      "id": "dl-badhkal-mor",
+      "name": "Badhkal Mor",
+      "latitude": 28.4227134,
+      "longitude": 77.3103481,
+      "lines": []
+    },
+    {
+      "id": "dl-bahadurgarh-city",
+      "name": "Bahadurgarh City",
+      "latitude": 28.6907783,
+      "longitude": 76.9354807,
+      "lines": []
+    },
+    {
+      "id": "dl-barakhambha-road",
+      "name": "Barakhambha Road",
+      "latitude": 28.6297676,
+      "longitude": 77.2250046,
+      "lines": []
+    },
+    {
+      "id": "dl-bata-chowk",
+      "name": "Bata Chowk",
+      "latitude": 28.3857906,
+      "longitude": 77.3134354,
+      "lines": []
+    },
+    {
+      "id": "dl-belvedere-towers",
+      "name": "Belvedere Towers",
+      "latitude": 28.4917023,
+      "longitude": 77.0881318,
+      "lines": []
+    },
+    {
+      "id": "dl-bhikaji-cama-place",
+      "name": "Bhikaji Cama Place",
+      "latitude": 28.5702618,
+      "longitude": 77.1878709,
+      "lines": []
+    },
+    {
+      "id": "dl-botanical-garden",
+      "name": "Botanical Garden",
+      "latitude": 28.5639448,
+      "longitude": 77.3340817,
+      "lines": []
+    },
+    {
+      "id": "dl-brigadier-hoshiyar-singh",
+      "name": "Brigadier Hoshiyar Singh",
+      "latitude": 28.6974603,
+      "longitude": 76.9192027,
+      "lines": []
+    },
+    {
+      "id": "dl-central-secretariat",
+      "name": "Central Secretariat",
+      "latitude": 28.6158794,
+      "longitude": 77.2122822,
+      "lines": []
+    },
+    {
+      "id": "dl-chandni-chowk",
+      "name": "Chandni Chowk",
+      "latitude": 28.6584227,
+      "longitude": 77.2303375,
+      "lines": []
+    },
+    {
+      "id": "dl-chawri-bazaar",
+      "name": "Chawri Bazaar",
+      "latitude": 28.6492649,
+      "longitude": 77.2265153,
+      "lines": []
+    },
+    {
+      "id": "dl-chhatarpur",
+      "name": "Chhatarpur",
+      "latitude": 28.5067242,
+      "longitude": 77.1750019,
+      "lines": []
+    },
+    {
+      "id": "dl-chirag-delhi",
+      "name": "Chirag Delhi",
+      "latitude": 28.5411108,
+      "longitude": 77.2303164,
+      "lines": []
+    },
+    {
+      "id": "dl-civil-lines",
+      "name": "Civil Lines",
+      "latitude": 28.6768508,
+      "longitude": 77.2250299,
+      "lines": []
+    },
+    {
+      "id": "dl-cyber-city",
+      "name": "Cyber City",
+      "latitude": 28.4980613,
+      "longitude": 77.0891604,
+      "lines": []
+    },
+    {
+      "id": "dl-dabri-mor-janakpuri-south",
+      "name": "Dabri Mor - Janakpuri South",
+      "latitude": 28.61572,
+      "longitude": 77.0851893,
+      "lines": []
+    },
+    {
+      "id": "dl-dashrath-puri",
+      "name": "Dashrath Puri",
+      "latitude": 28.60185,
+      "longitude": 77.0823751,
+      "lines": []
+    },
+    {
+      "id": "dl-delhi-aerocity",
+      "name": "Delhi Aerocity",
+      "latitude": 28.5487786,
+      "longitude": 77.1207949,
+      "lines": []
+    },
+    {
+      "id": "dl-delhi-cantonment",
+      "name": "Delhi Cantonment",
+      "latitude": 28.6086496,
+      "longitude": 77.1404515,
+      "lines": []
+    },
+    {
+      "id": "dl-delhi-gate",
+      "name": "Delhi Gate",
+      "latitude": 28.6392174,
+      "longitude": 77.2407795,
+      "lines": []
+    },
+    {
+      "id": "dl-delta-1",
+      "name": "Delta 1",
+      "latitude": 28.4784766,
+      "longitude": 77.5257314,
+      "lines": []
+    },
+    {
+      "id": "dl-depot-station",
+      "name": "Depot Station",
+      "latitude": 28.4890137,
+      "longitude": 77.5440093,
+      "lines": []
+    },
+    {
+      "id": "dl-dhansa-bus-stand",
+      "name": "Dhansa Bus Stand",
+      "latitude": 28.6119086,
+      "longitude": 76.9785264,
+      "lines": []
+    },
+    {
+      "id": "dl-dhaula-kuan",
+      "name": "Dhaula Kuan",
+      "latitude": 28.5918719,
+      "longitude": 77.1617158,
+      "lines": []
+    },
+    {
+      "id": "dl-dilli-haat-ina",
+      "name": "Dilli Haat - INA",
+      "latitude": 28.5739146,
+      "longitude": 77.2084437,
+      "lines": [
+        "Pink Line",
+        "Yellow Line"
+      ]
+    },
+    {
+      "id": "dl-dlf-phase-1",
+      "name": "DLF Phase 1",
+      "latitude": 28.4714258,
+      "longitude": 77.0939606,
+      "lines": []
+    },
+    {
+      "id": "dl-dlf-phase-2",
+      "name": "DLF Phase 2",
+      "latitude": 28.4875596,
+      "longitude": 77.0929909,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka",
+      "name": "Dwarka",
+      "latitude": 28.6154118,
+      "longitude": 77.0225985,
+      "lines": [
+        "Blue Line",
+        "Grey Line"
+      ]
+    },
+    {
+      "id": "dl-dwarka-mor",
+      "name": "Dwarka Mor",
+      "latitude": 28.61931,
+      "longitude": 77.0332792,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-10",
+      "name": "Dwarka Sector 10",
+      "latitude": 28.5810577,
+      "longitude": 77.0574996,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-11",
+      "name": "Dwarka Sector 11",
+      "latitude": 28.586443,
+      "longitude": 77.0494433,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-12",
+      "name": "Dwarka Sector 12",
+      "latitude": 28.5922362,
+      "longitude": 77.0407315,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-13",
+      "name": "Dwarka Sector 13",
+      "latitude": 28.597009,
+      "longitude": 77.0335407,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-14",
+      "name": "Dwarka Sector 14",
+      "latitude": 28.6022218,
+      "longitude": 77.0259765,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-21",
+      "name": "Dwarka Sector 21",
+      "latitude": 28.5519218,
+      "longitude": 77.0585605,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-8",
+      "name": "Dwarka Sector 8",
+      "latitude": 28.5656109,
+      "longitude": 77.0670366,
+      "lines": []
+    },
+    {
+      "id": "dl-dwarka-sector-9",
+      "name": "Dwarka Sector 9",
+      "latitude": 28.574272,
+      "longitude": 77.0653316,
+      "lines": []
+    },
+    {
+      "id": "dl-east-azad-nagar",
+      "name": "East Azad Nagar",
+      "latitude": 28.6646764,
+      "longitude": 77.2848431,
+      "lines": []
+    },
+    {
+      "id": "dl-east-vinod-nagar-mayur-vihar-ii",
+      "name": "East Vinod Nagar - Mayur Vihar - II",
+      "latitude": 28.6200437,
+      "longitude": 77.3054069,
+      "lines": []
+    },
+    {
+      "id": "dl-escorts-mujesar",
+      "name": "Escorts Mujesar",
+      "latitude": 28.3699749,
+      "longitude": 77.3149002,
+      "lines": []
+    },
+    {
+      "id": "dl-esi-basaidarapur",
+      "name": "ESI - Basaidarapur",
+      "latitude": 28.6580737,
+      "longitude": 77.1272678,
+      "lines": []
+    },
+    {
+      "id": "dl-ghevra",
+      "name": "Ghevra",
+      "latitude": 28.6852384,
+      "longitude": 76.9961591,
+      "lines": []
+    },
+    {
+      "id": "dl-ghitorni",
+      "name": "Ghitorni",
+      "latitude": 28.493751,
+      "longitude": 77.1491866,
+      "lines": []
+    },
+    {
+      "id": "dl-gnida-office",
+      "name": "GNIDA Office",
+      "latitude": 28.4846826,
+      "longitude": 77.5365039,
+      "lines": []
+    },
+    {
+      "id": "dl-gokulpuri",
+      "name": "Gokulpuri",
+      "latitude": 28.7024752,
+      "longitude": 77.2861253,
+      "lines": []
+    },
+    {
+      "id": "dl-golf-course",
+      "name": "Golf Course",
+      "latitude": 28.5673755,
+      "longitude": 77.3463247,
+      "lines": []
+    },
+    {
+      "id": "dl-govind-puri",
+      "name": "Govind Puri",
+      "latitude": 28.5445521,
+      "longitude": 77.2642761,
+      "lines": []
+    },
+    {
+      "id": "dl-greater-kailash",
+      "name": "Greater Kailash",
+      "latitude": 28.5419077,
+      "longitude": 77.2384925,
+      "lines": []
+    },
+    {
+      "id": "dl-green-park",
+      "name": "Green Park",
+      "latitude": 28.5580071,
+      "longitude": 77.2067933,
+      "lines": []
+    },
+    {
+      "id": "dl-gtb-nagar",
+      "name": "GTB Nagar",
+      "latitude": 28.6981333,
+      "longitude": 77.2063998,
+      "lines": []
+    },
+    {
+      "id": "dl-guru-dronacharya",
+      "name": "Guru Dronacharya",
+      "latitude": 28.4820212,
+      "longitude": 77.1022685,
+      "lines": []
+    },
+    {
+      "id": "dl-haiderpur-badli-mor",
+      "name": "Haiderpur Badli Mor",
+      "latitude": 28.7299398,
+      "longitude": 77.1491044,
+      "lines": []
+    },
+    {
+      "id": "dl-harkesh-nagar-okhla",
+      "name": "Harkesh Nagar Okhla",
+      "latitude": 28.5431808,
+      "longitude": 77.275351,
+      "lines": []
+    },
+    {
+      "id": "dl-hauz-khas",
+      "name": "Hauz Khas",
+      "latitude": 28.5438128,
+      "longitude": 77.205876,
+      "lines": [
+        "Magenta Line",
+        "Yellow Line"
+      ]
+    },
+    {
+      "id": "dl-hindon-river",
+      "name": "Hindon River",
+      "latitude": 28.6734288,
+      "longitude": 77.4065374,
+      "lines": []
+    },
+    {
+      "id": "dl-iffco-chowk",
+      "name": "IFFCO Chowk",
+      "latitude": 28.4723277,
+      "longitude": 77.0724222,
+      "lines": []
+    },
+    {
+      "id": "dl-igi-airport",
+      "name": "IGI Airport",
+      "latitude": 28.5564626,
+      "longitude": 77.0866995,
+      "lines": []
+    },
+    {
+      "id": "dl-iit-delhi",
+      "name": "IIT Delhi",
+      "latitude": 28.5470121,
+      "longitude": 77.1945546,
+      "lines": []
+    },
+    {
+      "id": "dl-inderlok",
+      "name": "Inderlok",
+      "latitude": 28.6731478,
+      "longitude": 77.1697669,
+      "lines": [
+        "Green Line",
+        "Red Line"
+      ]
+    },
+    {
+      "id": "dl-indraprastha",
+      "name": "Indraprastha",
+      "latitude": 28.6206019,
+      "longitude": 77.249551,
+      "lines": []
+    },
+    {
+      "id": "dl-ip-extension",
+      "name": "IP Extension",
+      "latitude": 28.6319032,
+      "longitude": 77.310718,
+      "lines": []
+    },
+    {
+      "id": "dl-ito",
+      "name": "ITO",
+      "latitude": 28.6281909,
+      "longitude": 77.2410437,
+      "lines": []
+    },
+    {
+      "id": "dl-jaffrabad",
+      "name": "Jaffrabad",
+      "latitude": 28.6826822,
+      "longitude": 77.2748055,
+      "lines": []
+    },
+    {
+      "id": "dl-jahangirpuri",
+      "name": "Jahangirpuri",
+      "latitude": 28.7259717,
+      "longitude": 77.162658,
+      "lines": []
+    },
+    {
+      "id": "dl-jamia-millia-islamia",
+      "name": "Jamia Millia Islamia",
+      "latitude": 28.5630488,
+      "longitude": 77.2863387,
+      "lines": []
+    },
+    {
+      "id": "dl-janakpuri-east",
+      "name": "Janakpuri East",
+      "latitude": 28.633021,
+      "longitude": 77.086757,
+      "lines": []
+    },
+    {
+      "id": "dl-janakpuri-west",
+      "name": "Janakpuri West",
+      "latitude": 28.6294152,
+      "longitude": 77.0777214,
+      "lines": []
+    },
+    {
+      "id": "dl-jangpura",
+      "name": "Jangpura",
+      "latitude": 28.5830386,
+      "longitude": 77.2393151,
+      "lines": []
+    },
+    {
+      "id": "dl-janpath",
+      "name": "Janpath",
+      "latitude": 28.6240485,
+      "longitude": 77.2192587,
+      "lines": []
+    },
+    {
+      "id": "dl-jasola-apollo",
+      "name": "Jasola Apollo",
+      "latitude": 28.5381491,
+      "longitude": 77.2832132,
+      "lines": []
+    },
+    {
+      "id": "dl-jasola-vihar-shaheen-bagh",
+      "name": "Jasola Vihar Shaheen Bagh",
+      "latitude": 28.5458279,
+      "longitude": 77.2966578,
+      "lines": []
+    },
+    {
+      "id": "dl-jawaharlal-nehru-stadium",
+      "name": "Jawaharlal Nehru Stadium",
+      "latitude": 28.5882347,
+      "longitude": 77.2337833,
+      "lines": []
+    },
+    {
+      "id": "dl-jhandewalan",
+      "name": "Jhandewalan",
+      "latitude": 28.6443188,
+      "longitude": 77.1999165,
+      "lines": []
+    },
+    {
+      "id": "dl-jhilmil",
+      "name": "Jhilmil",
+      "latitude": 28.6757197,
+      "longitude": 77.3123949,
+      "lines": []
+    },
+    {
+      "id": "dl-johri-enclave",
+      "name": "Johri Enclave",
+      "latitude": 28.7128806,
+      "longitude": 77.2901293,
+      "lines": []
+    },
+    {
+      "id": "dl-jor-bagh",
+      "name": "Jor Bagh",
+      "latitude": 28.5865094,
+      "longitude": 77.2125273,
+      "lines": []
+    },
+    {
+      "id": "dl-kailash-colony",
+      "name": "Kailash Colony",
+      "latitude": 28.5553298,
+      "longitude": 77.2419637,
+      "lines": []
+    },
+    {
+      "id": "dl-kalindi-kunj",
+      "name": "Kalindi Kunj",
+      "latitude": 28.542916,
+      "longitude": 77.3101107,
+      "lines": []
+    },
+    {
+      "id": "dl-kalkaji-mandir",
+      "name": "Kalkaji Mandir",
+      "latitude": 28.5499153,
+      "longitude": 77.2580171,
+      "lines": []
+    },
+    {
+      "id": "dl-kanhaiya-nagar",
+      "name": "Kanhaiya Nagar",
+      "latitude": 28.6824082,
+      "longitude": 77.1647754,
+      "lines": []
+    },
+    {
+      "id": "dl-karkarduma",
+      "name": "Karkarduma",
+      "latitude": 28.6488305,
+      "longitude": 77.3057932,
+      "lines": [
+        "Blue Line",
+        "Pink Line"
+      ]
+    },
+    {
+      "id": "dl-karkarduma-court",
+      "name": "Karkarduma Court",
+      "latitude": 28.6536001,
+      "longitude": 77.2957877,
+      "lines": []
+    },
+    {
+      "id": "dl-karol-bagh",
+      "name": "Karol Bagh",
+      "latitude": 28.6440122,
+      "longitude": 77.1885235,
+      "lines": []
+    },
+    {
+      "id": "dl-kashmere-gate",
+      "name": "Kashmere Gate",
+      "latitude": 28.668061,
+      "longitude": 77.2281499,
+      "lines": []
+    },
+    {
+      "id": "dl-kaushambi",
+      "name": "Kaushambi",
+      "latitude": 28.6452857,
+      "longitude": 77.3243429,
+      "lines": []
+    },
+    {
+      "id": "dl-keshav-puram",
+      "name": "Keshav Puram",
+      "latitude": 28.6889264,
+      "longitude": 77.1616833,
+      "lines": []
+    },
+    {
+      "id": "dl-khan-market",
+      "name": "Khan Market",
+      "latitude": 28.6022446,
+      "longitude": 77.2291281,
+      "lines": []
+    },
+    {
+      "id": "dl-kirti-nagar",
+      "name": "Kirti Nagar",
+      "latitude": 28.6551435,
+      "longitude": 77.151012,
+      "lines": [
+        "Blue Line",
+        "Green Line"
+      ]
+    },
+    {
+      "id": "dl-kohat-enclave",
+      "name": "Kohat Enclave",
+      "latitude": 28.6980415,
+      "longitude": 77.1405393,
+      "lines": []
+    },
+    {
+      "id": "dl-krishna-nagar",
+      "name": "Krishna Nagar",
+      "latitude": 28.6578127,
+      "longitude": 77.2901199,
+      "lines": []
+    },
+    {
+      "id": "dl-krishna-park-extension",
+      "name": "Krishna Park Extension",
+      "latitude": 28.6477823,
+      "longitude": 77.0844169,
+      "lines": []
+    },
+    {
+      "id": "dl-lajpat-nagar",
+      "name": "Lajpat Nagar",
+      "latitude": 28.5700884,
+      "longitude": 77.2374533,
+      "lines": [
+        "Pink Line",
+        "Violet Line"
+      ]
+    },
+    {
+      "id": "dl-lal-quila",
+      "name": "Lal Quila",
+      "latitude": 28.657483,
+      "longitude": 77.2366607,
+      "lines": []
+    },
+    {
+      "id": "dl-laxmi-nagar",
+      "name": "Laxmi Nagar",
+      "latitude": 28.6305974,
+      "longitude": 77.277523,
+      "lines": []
+    },
+    {
+      "id": "dl-lok-kalyan-marg",
+      "name": "Lok Kalyan Marg",
+      "latitude": 28.5973513,
+      "longitude": 77.2110967,
+      "lines": []
+    },
+    {
+      "id": "dl-m-g-road",
+      "name": "M G Road",
+      "latitude": 28.4795543,
+      "longitude": 77.0798926,
+      "lines": []
+    },
+    {
+      "id": "dl-madipur",
+      "name": "Madipur",
+      "latitude": 28.6764752,
+      "longitude": 77.1193599,
+      "lines": []
+    },
+    {
+      "id": "dl-majlis-park",
+      "name": "Majlis Park",
+      "latitude": 28.7244312,
+      "longitude": 77.181964,
+      "lines": []
+    },
+    {
+      "id": "dl-major-mohit-sharma-rajendra-nagar",
+      "name": "Major Mohit Sharma Rajendra Nagar",
+      "latitude": 28.6776112,
+      "longitude": 77.3581426,
+      "lines": []
+    },
+    {
+      "id": "dl-malviya-nagar",
+      "name": "Malviya Nagar",
+      "latitude": 28.5290656,
+      "longitude": 77.2048241,
+      "lines": []
+    },
+    {
+      "id": "dl-mandawali-west-vinod-nagar",
+      "name": "Mandawali - West Vinod Nagar",
+      "latitude": 28.624979,
+      "longitude": 77.3044525,
+      "lines": []
+    },
+    {
+      "id": "dl-mandi-house",
+      "name": "Mandi House",
+      "latitude": 28.6255635,
+      "longitude": 77.2341946,
+      "lines": []
+    },
+    {
+      "id": "dl-mansarovar-park",
+      "name": "Mansarovar Park",
+      "latitude": 28.675385,
+      "longitude": 77.3008678,
+      "lines": []
+    },
+    {
+      "id": "dl-maujpur-babarpur",
+      "name": "Maujpur-Babarpur",
+      "latitude": 28.6920781,
+      "longitude": 77.2796973,
+      "lines": []
+    },
+    {
+      "id": "dl-mayapuri",
+      "name": "Mayapuri",
+      "latitude": 28.6371795,
+      "longitude": 77.1297333,
+      "lines": []
+    },
+    {
+      "id": "dl-mayur-vihar-i",
+      "name": "Mayur Vihar - I",
+      "latitude": 28.6038533,
+      "longitude": 77.2902359,
+      "lines": [
+        "Blue Line",
+        "Pink Line"
+      ]
+    },
+    {
+      "id": "dl-mayur-vihar-pocket-1",
+      "name": "Mayur Vihar Pocket 1",
+      "latitude": 28.6058619,
+      "longitude": 77.2987023,
+      "lines": []
+    },
+    {
+      "id": "dl-mewala-maharajpur",
+      "name": "Mewala Maharajpur",
+      "latitude": 28.448296,
+      "longitude": 77.3082253,
+      "lines": []
+    },
+    {
+      "id": "dl-millennium-city-centre-gurugram",
+      "name": "Millennium City Centre Gurugram",
+      "latitude": 28.4593429,
+      "longitude": 77.0726571,
+      "lines": []
+    },
+    {
+      "id": "dl-model-town",
+      "name": "Model Town",
+      "latitude": 28.7027136,
+      "longitude": 77.1939912,
+      "lines": []
+    },
+    {
+      "id": "dl-mohan-estate",
+      "name": "Mohan Estate",
+      "latitude": 28.519546,
+      "longitude": 77.2945975,
+      "lines": []
+    },
+    {
+      "id": "dl-mohan-nagar",
+      "name": "Mohan Nagar",
+      "latitude": 28.6785372,
+      "longitude": 77.3840026,
+      "lines": []
+    },
+    {
+      "id": "dl-moolchand",
+      "name": "Moolchand",
+      "latitude": 28.5644044,
+      "longitude": 77.2342555,
+      "lines": []
+    },
+    {
+      "id": "dl-moti-nagar",
+      "name": "Moti Nagar",
+      "latitude": 28.657859,
+      "longitude": 77.1424288,
+      "lines": []
+    },
+    {
+      "id": "dl-moulsari-avenue-station",
+      "name": "Moulsari Avenue Station",
+      "latitude": 28.5007775,
+      "longitude": 77.0946306,
+      "lines": []
+    },
+    {
+      "id": "dl-mundka",
+      "name": "Mundka",
+      "latitude": 28.6824341,
+      "longitude": 77.0305741,
+      "lines": []
+    },
+    {
+      "id": "dl-mundka-industrial-area",
+      "name": "Mundka Industrial Area",
+      "latitude": 28.6833701,
+      "longitude": 77.0171485,
+      "lines": []
+    },
+    {
+      "id": "dl-munirka",
+      "name": "Munirka",
+      "latitude": 28.5568967,
+      "longitude": 77.1750592,
+      "lines": []
+    },
+    {
+      "id": "dl-n-h-p-c-chowk",
+      "name": "N.H.P.C. Chowk",
+      "latitude": 28.4575554,
+      "longitude": 77.307391,
+      "lines": []
+    },
+    {
+      "id": "dl-najafgarh",
+      "name": "Najafgarh",
+      "latitude": 28.6124504,
+      "longitude": 76.9865067,
+      "lines": []
+    },
+    {
+      "id": "dl-nangli",
+      "name": "Nangli",
+      "latitude": 28.6173003,
+      "longitude": 77.0104375,
+      "lines": []
+    },
+    {
+      "id": "dl-nangloi",
+      "name": "Nangloi",
+      "latitude": 28.6824007,
+      "longitude": 77.0647319,
+      "lines": []
+    },
+    {
+      "id": "dl-nangloi-railway-station",
+      "name": "Nangloi Railway Station",
+      "latitude": 28.6822009,
+      "longitude": 77.0562463,
+      "lines": []
+    },
+    {
+      "id": "dl-naraina-vihar",
+      "name": "Naraina Vihar",
+      "latitude": 28.6243852,
+      "longitude": 77.1364438,
+      "lines": []
+    },
+    {
+      "id": "dl-nawada",
+      "name": "Nawada",
+      "latitude": 28.6202758,
+      "longitude": 77.0450787,
+      "lines": []
+    },
+    {
+      "id": "dl-neelam-chowk-ajronda",
+      "name": "Neelam Chowk Ajronda",
+      "latitude": 28.397502,
+      "longitude": 77.3123786,
+      "lines": []
+    },
+    {
+      "id": "dl-nehru-enclave",
+      "name": "Nehru Enclave",
+      "latitude": 28.5460584,
+      "longitude": 77.2515057,
+      "lines": []
+    },
+    {
+      "id": "dl-nehru-place",
+      "name": "Nehru Place",
+      "latitude": 28.5514171,
+      "longitude": 77.2517386,
+      "lines": []
+    },
+    {
+      "id": "dl-netaji-subhash-place",
+      "name": "Netaji Subhash Place",
+      "latitude": 28.6953816,
+      "longitude": 77.1533731,
+      "lines": [
+        "Pink Line",
+        "Red Line"
+      ]
+    },
+    {
+      "id": "dl-new-ashok-nagar",
+      "name": "New Ashok Nagar",
+      "latitude": 28.5890885,
+      "longitude": 77.3015085,
+      "lines": []
+    },
+    {
+      "id": "dl-new-delhi",
+      "name": "New Delhi",
+      "latitude": 28.6434826,
+      "longitude": 77.2227421,
+      "lines": []
+    },
+    {
+      "id": "dl-new-delhi-airport-express-terminal",
+      "name": "New Delhi Airport Express Terminal",
+      "latitude": 28.6424786,
+      "longitude": 77.2231116,
+      "lines": []
+    },
+    {
+      "id": "dl-nirman-vihar",
+      "name": "Nirman Vihar",
+      "latitude": 28.6364592,
+      "longitude": 77.2868145,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-city-centre",
+      "name": "Noida City Centre",
+      "latitude": 28.5747334,
+      "longitude": 77.3561638,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-electronic-city",
+      "name": "Noida Electronic City",
+      "latitude": 28.6282627,
+      "longitude": 77.3750033,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-101",
+      "name": "Noida Sector 101",
+      "latitude": 28.5560481,
+      "longitude": 77.3849489,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-137",
+      "name": "Noida Sector 137",
+      "latitude": 28.5107689,
+      "longitude": 77.4036068,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-143",
+      "name": "Noida Sector 143",
+      "latitude": 28.4942558,
+      "longitude": 77.4223772,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-144",
+      "name": "Noida Sector 144",
+      "latitude": 28.4862877,
+      "longitude": 77.433077,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-145",
+      "name": "Noida Sector 145",
+      "latitude": 28.4789957,
+      "longitude": 77.44241,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-146",
+      "name": "Noida Sector 146",
+      "latitude": 28.4687544,
+      "longitude": 77.4552023,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-147",
+      "name": "Noida Sector 147",
+      "latitude": 28.4592889,
+      "longitude": 77.4661552,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-148",
+      "name": "Noida Sector 148",
+      "latitude": 28.4480552,
+      "longitude": 77.4766042,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-15",
+      "name": "Noida Sector 15",
+      "latitude": 28.5848835,
+      "longitude": 77.3116118,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-16",
+      "name": "Noida Sector 16",
+      "latitude": 28.578081,
+      "longitude": 77.3177778,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-18",
+      "name": "Noida Sector 18",
+      "latitude": 28.5707583,
+      "longitude": 77.3260756,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-34",
+      "name": "Noida Sector 34",
+      "latitude": 28.5802538,
+      "longitude": 77.3634917,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-51",
+      "name": "Noida Sector 51",
+      "latitude": 28.5857189,
+      "longitude": 77.3752593,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-52",
+      "name": "Noida Sector 52",
+      "latitude": 28.5868739,
+      "longitude": 77.3730237,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-59",
+      "name": "Noida Sector 59",
+      "latitude": 28.6065279,
+      "longitude": 77.3726828,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-61",
+      "name": "Noida Sector 61",
+      "latitude": 28.5975854,
+      "longitude": 77.3722663,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-62",
+      "name": "Noida Sector 62",
+      "latitude": 28.6169861,
+      "longitude": 77.3735885,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-76",
+      "name": "Noida Sector 76",
+      "latitude": 28.5653305,
+      "longitude": 77.3796581,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-81",
+      "name": "Noida Sector 81",
+      "latitude": 28.5492993,
+      "longitude": 77.3899489,
+      "lines": []
+    },
+    {
+      "id": "dl-noida-sector-83",
+      "name": "Noida Sector 83",
+      "latitude": 28.5222688,
+      "longitude": 77.3964456,
+      "lines": []
+    },
+    {
+      "id": "dl-nsez",
+      "name": "NSEZ",
+      "latitude": 28.5324041,
+      "longitude": 77.3947544,
+      "lines": []
+    },
+    {
+      "id": "dl-okhla-bird-sanctuary",
+      "name": "Okhla Bird Sanctuary",
+      "latitude": 28.5529418,
+      "longitude": 77.321595,
+      "lines": []
+    },
+    {
+      "id": "dl-okhla-nsic",
+      "name": "Okhla NSIC",
+      "latitude": 28.5545336,
+      "longitude": 77.264946,
+      "lines": []
+    },
+    {
+      "id": "dl-okhla-vihar",
+      "name": "Okhla Vihar",
+      "latitude": 28.5613002,
+      "longitude": 77.2919304,
+      "lines": []
+    },
+    {
+      "id": "dl-old-faridabad-metro-station",
+      "name": "Old Faridabad Metro Station",
+      "latitude": 28.4107205,
+      "longitude": 77.3114237,
+      "lines": []
+    },
+    {
+      "id": "dl-palam",
+      "name": "Palam",
+      "latitude": 28.5889102,
+      "longitude": 77.0830764,
+      "lines": []
+    },
+    {
+      "id": "dl-panchsheel-park",
+      "name": "Panchsheel Park",
+      "latitude": 28.5423747,
+      "longitude": 77.2210916,
+      "lines": []
+    },
+    {
+      "id": "dl-pandit-shree-ram-sharma",
+      "name": "Pandit Shree Ram Sharma",
+      "latitude": 28.689281,
+      "longitude": 76.9511988,
+      "lines": []
+    },
+    {
+      "id": "dl-paschim-vihar-east",
+      "name": "Paschim Vihar East",
+      "latitude": 28.6773563,
+      "longitude": 77.1122823,
+      "lines": []
+    },
+    {
+      "id": "dl-paschim-vihar-west",
+      "name": "Paschim Vihar West",
+      "latitude": 28.678613,
+      "longitude": 77.1022154,
+      "lines": []
+    },
+    {
+      "id": "dl-patel-chowk",
+      "name": "Patel Chowk",
+      "latitude": 28.6229664,
+      "longitude": 77.214031,
+      "lines": []
+    },
+    {
+      "id": "dl-patel-nagar",
+      "name": "Patel Nagar",
+      "latitude": 28.6450127,
+      "longitude": 77.1692817,
+      "lines": []
+    },
+    {
+      "id": "dl-peera-garhi",
+      "name": "Peera Garhi",
+      "latitude": 28.6798074,
+      "longitude": 77.0926793,
+      "lines": []
+    },
+    {
+      "id": "dl-phase-3-station",
+      "name": "Phase 3 Station",
+      "latitude": 28.4935677,
+      "longitude": 77.093661,
+      "lines": []
+    },
+    {
+      "id": "dl-pitam-pura",
+      "name": "Pitam Pura",
+      "latitude": 28.7032676,
+      "longitude": 77.1322497,
+      "lines": []
+    },
+    {
+      "id": "dl-pratap-nagar",
+      "name": "Pratap Nagar",
+      "latitude": 28.6667177,
+      "longitude": 77.1988974,
+      "lines": []
+    },
+    {
+      "id": "dl-preet-vihar",
+      "name": "Preet Vihar",
+      "latitude": 28.6414176,
+      "longitude": 77.2952819,
+      "lines": []
+    },
+    {
+      "id": "dl-pul-bangash",
+      "name": "Pul Bangash",
+      "latitude": 28.6664068,
+      "longitude": 77.2074156,
+      "lines": []
+    },
+    {
+      "id": "dl-punjabi-bagh",
+      "name": "Punjabi Bagh",
+      "latitude": 28.672995,
+      "longitude": 77.1461239,
+      "lines": []
+    },
+    {
+      "id": "dl-punjabi-bagh-west",
+      "name": "Punjabi Bagh West",
+      "latitude": 28.6727671,
+      "longitude": 77.1391976,
+      "lines": []
+    },
+    {
+      "id": "dl-qutab-minar",
+      "name": "Qutab Minar",
+      "latitude": 28.512951,
+      "longitude": 77.1864532,
+      "lines": []
+    },
+    {
+      "id": "dl-r-k-puram",
+      "name": "R. K. Puram",
+      "latitude": 28.5503805,
+      "longitude": 77.1855231,
+      "lines": []
+    },
+    {
+      "id": "dl-rainbow-metro-station",
+      "name": "Rainbow Metro Station",
+      "latitude": 28.5743583,
+      "longitude": 77.3782348,
+      "lines": []
+    },
+    {
+      "id": "dl-raj-bagh",
+      "name": "Raj Bagh",
+      "latitude": 28.6770876,
+      "longitude": 77.3468279,
+      "lines": []
+    },
+    {
+      "id": "dl-raja-nahar-singh",
+      "name": "Raja Nahar Singh",
+      "latitude": 28.340002,
+      "longitude": 77.3164509,
+      "lines": []
+    },
+    {
+      "id": "dl-rajdhani-park",
+      "name": "Rajdhani Park",
+      "latitude": 28.6823085,
+      "longitude": 77.0439437,
+      "lines": []
+    },
+    {
+      "id": "dl-rajendra-place",
+      "name": "Rajendra Place",
+      "latitude": 28.6424955,
+      "longitude": 77.1782756,
+      "lines": []
+    },
+    {
+      "id": "dl-rajiv-chowk",
+      "name": "Rajiv Chowk",
+      "latitude": 28.6327062,
+      "longitude": 77.2193123,
+      "lines": []
+    },
+    {
+      "id": "dl-rajouri-garden",
+      "name": "Rajouri Garden",
+      "latitude": 28.650123,
+      "longitude": 77.1234898,
+      "lines": [
+        "Blue Line",
+        "Pink Line"
+      ]
+    },
+    {
+      "id": "dl-ramakrishna-ashram-marg",
+      "name": "Ramakrishna Ashram Marg",
+      "latitude": 28.6392436,
+      "longitude": 77.2085787,
+      "lines": []
+    },
+    {
+      "id": "dl-ramesh-nagar",
+      "name": "Ramesh Nagar",
+      "latitude": 28.6527444,
+      "longitude": 77.1316496,
+      "lines": []
+    },
+    {
+      "id": "dl-rithala",
+      "name": "Rithala",
+      "latitude": 28.7208064,
+      "longitude": 77.1071813,
+      "lines": []
+    },
+    {
+      "id": "dl-rohini-east",
+      "name": "Rohini East",
+      "latitude": 28.7075774,
+      "longitude": 77.1259971,
+      "lines": []
+    },
+    {
+      "id": "dl-rohini-sector-18-19",
+      "name": "Rohini Sector 18, 19",
+      "latitude": 28.7383795,
+      "longitude": 77.1398526,
+      "lines": []
+    },
+    {
+      "id": "dl-rohini-west",
+      "name": "Rohini West",
+      "latitude": 28.7149569,
+      "longitude": 77.115385,
+      "lines": []
+    },
+    {
+      "id": "dl-sadar-bazaar-cantonment",
+      "name": "Sadar Bazaar Cantonment",
+      "latitude": 28.5771634,
+      "longitude": 77.1111848,
+      "lines": []
+    },
+    {
+      "id": "dl-saket",
+      "name": "Saket",
+      "latitude": 28.521168,
+      "longitude": 77.2022237,
+      "lines": []
+    },
+    {
+      "id": "dl-samaypur-badli",
+      "name": "Samaypur Badli",
+      "latitude": 28.7446411,
+      "longitude": 77.1382701,
+      "lines": []
+    },
+    {
+      "id": "dl-sant-surdas",
+      "name": "Sant Surdas",
+      "latitude": 28.3547035,
+      "longitude": 77.3162352,
+      "lines": [
+        "Sihi"
+      ]
+    },
+    {
+      "id": "dl-sarai-kale-khan-nizamuddin",
+      "name": "Sarai Kale Khan - Nizamuddin",
+      "latitude": 28.5887494,
+      "longitude": 77.2572494,
+      "lines": []
+    },
+    {
+      "id": "dl-sarai-metro-station",
+      "name": "Sarai Metro Station",
+      "latitude": 28.4778644,
+      "longitude": 77.3048323,
+      "lines": []
+    },
+    {
+      "id": "dl-sarita-vihar",
+      "name": "Sarita Vihar",
+      "latitude": 28.5286036,
+      "longitude": 77.2883491,
+      "lines": []
+    },
+    {
+      "id": "dl-sarojini-nagar",
+      "name": "Sarojini Nagar",
+      "latitude": 28.575817,
+      "longitude": 77.1980786,
+      "lines": []
+    },
+    {
+      "id": "dl-satguru-ramsingh-marg",
+      "name": "Satguru Ramsingh Marg",
+      "latitude": 28.6620531,
+      "longitude": 77.1577026,
+      "lines": []
+    },
+    {
+      "id": "dl-sector-28",
+      "name": "Sector 28",
+      "latitude": 28.4380821,
+      "longitude": 77.3090597,
+      "lines": []
+    },
+    {
+      "id": "dl-sector-42-43",
+      "name": "Sector 42-43",
+      "latitude": 28.4574254,
+      "longitude": 77.0969529,
+      "lines": []
+    },
+    {
+      "id": "dl-sector-53-54",
+      "name": "Sector 53-54",
+      "latitude": 28.4463829,
+      "longitude": 77.1004632,
+      "lines": []
+    },
+    {
+      "id": "dl-sector-54-chowk",
+      "name": "Sector 54 Chowk",
+      "latitude": 28.4329768,
+      "longitude": 77.1048971,
+      "lines": []
+    },
+    {
+      "id": "dl-sector-55-56",
+      "name": "Sector 55\u201356",
+      "latitude": 28.4233556,
+      "longitude": 77.1051327,
+      "lines": []
+    },
+    {
+      "id": "dl-seelampur",
+      "name": "Seelampur",
+      "latitude": 28.6698165,
+      "longitude": 77.2668137,
+      "lines": []
+    },
+    {
+      "id": "dl-shadipur",
+      "name": "Shadipur",
+      "latitude": 28.6515829,
+      "longitude": 77.1582587,
+      "lines": []
+    },
+    {
+      "id": "dl-shahdara",
+      "name": "Shahdara",
+      "latitude": 28.6734298,
+      "longitude": 77.2898858,
+      "lines": []
+    },
+    {
+      "id": "dl-shaheed-nagar",
+      "name": "Shaheed Nagar",
+      "latitude": 28.6766619,
+      "longitude": 77.3339154,
+      "lines": []
+    },
+    {
+      "id": "dl-shaheed-sthal",
+      "name": "Shaheed Sthal",
+      "latitude": 28.6706449,
+      "longitude": 77.4154736,
+      "lines": []
+    },
+    {
+      "id": "dl-shakurpur",
+      "name": "Shakurpur",
+      "latitude": 28.6857668,
+      "longitude": 77.1496094,
+      "lines": []
+    },
+    {
+      "id": "dl-shalimar-bagh",
+      "name": "Shalimar Bagh",
+      "latitude": 28.7019574,
+      "longitude": 77.1654317,
+      "lines": []
+    },
+    {
+      "id": "dl-shankar-vihar",
+      "name": "Shankar Vihar",
+      "latitude": 28.5608462,
+      "longitude": 77.1402814,
+      "lines": []
+    },
+    {
+      "id": "dl-shastri-nagar",
+      "name": "Shastri Nagar",
+      "latitude": 28.6700885,
+      "longitude": 77.1818589,
+      "lines": []
+    },
+    {
+      "id": "dl-shastri-park",
+      "name": "Shastri Park",
+      "latitude": 28.6684339,
+      "longitude": 77.2505301,
+      "lines": []
+    },
+    {
+      "id": "dl-shiv-vihar",
+      "name": "Shiv Vihar",
+      "latitude": 28.721381,
+      "longitude": 77.2894599,
+      "lines": []
+    },
+    {
+      "id": "dl-shivaji-park",
+      "name": "Shivaji Park",
+      "latitude": 28.6750317,
+      "longitude": 77.1304722,
+      "lines": []
+    },
+    {
+      "id": "dl-shivaji-stadium",
+      "name": "Shivaji Stadium",
+      "latitude": 28.6288963,
+      "longitude": 77.2113218,
+      "lines": []
+    },
+    {
+      "id": "dl-shyam-park",
+      "name": "Shyam Park",
+      "latitude": 28.6782281,
+      "longitude": 77.3706454,
+      "lines": []
+    },
+    {
+      "id": "dl-sikanderpur",
+      "name": "Sikanderpur",
+      "latitude": 28.4812716,
+      "longitude": 77.0930017,
+      "lines": []
+    },
+    {
+      "id": "dl-sikanderpur-rmrg-station",
+      "name": "Sikanderpur RMRG Station",
+      "latitude": 28.4809969,
+      "longitude": 77.0944367,
+      "lines": []
+    },
+    {
+      "id": "dl-sir-m-vishweshwaraiah-moti-bagh",
+      "name": "Sir M. Vishweshwaraiah Moti Bagh",
+      "latitude": 28.5785326,
+      "longitude": 77.175741,
+      "lines": []
+    },
+    {
+      "id": "dl-south-extension",
+      "name": "South Extension",
+      "latitude": 28.5685664,
+      "longitude": 77.2205677,
+      "lines": []
+    },
+    {
+      "id": "dl-subhash-nagar",
+      "name": "Subhash Nagar",
+      "latitude": 28.6404593,
+      "longitude": 77.1051815,
+      "lines": []
+    },
+    {
+      "id": "dl-sukhdev-vihar",
+      "name": "Sukhdev Vihar",
+      "latitude": 28.5597477,
+      "longitude": 77.2749004,
+      "lines": []
+    },
+    {
+      "id": "dl-sultanpur",
+      "name": "Sultanpur",
+      "latitude": 28.4991235,
+      "longitude": 77.1613745,
+      "lines": []
+    },
+    {
+      "id": "dl-supreme-court",
+      "name": "Supreme Court",
+      "latitude": 28.6234752,
+      "longitude": 77.2425278,
+      "lines": []
+    },
+    {
+      "id": "dl-surajmal-stadium",
+      "name": "Surajmal Stadium",
+      "latitude": 28.6818775,
+      "longitude": 77.074,
+      "lines": []
+    },
+    {
+      "id": "dl-tagore-garden",
+      "name": "Tagore Garden",
+      "latitude": 28.6437265,
+      "longitude": 77.11282,
+      "lines": []
+    },
+    {
+      "id": "dl-terminal-1-igi-airport",
+      "name": "Terminal 1 IGI Airport",
+      "latitude": 28.564835,
+      "longitude": 77.1226566,
+      "lines": []
+    },
+    {
+      "id": "dl-tikri-border",
+      "name": "Tikri Border",
+      "latitude": 28.6880254,
+      "longitude": 76.9640828,
+      "lines": []
+    },
+    {
+      "id": "dl-tikri-kalan",
+      "name": "Tikri Kalan",
+      "latitude": 28.6868849,
+      "longitude": 76.9772082,
+      "lines": []
+    },
+    {
+      "id": "dl-tilak-nagar",
+      "name": "Tilak Nagar",
+      "latitude": 28.6365482,
+      "longitude": 77.0964961,
+      "lines": []
+    },
+    {
+      "id": "dl-tis-hazari",
+      "name": "Tis Hazari",
+      "latitude": 28.6671626,
+      "longitude": 77.2166306,
+      "lines": []
+    },
+    {
+      "id": "dl-trilokpuri-sanjay-lake",
+      "name": "Trilokpuri Sanjay Lake",
+      "latitude": 28.613453,
+      "longitude": 77.3088549,
+      "lines": []
+    },
+    {
+      "id": "dl-udyog-bhavan",
+      "name": "Udyog Bhavan",
+      "latitude": 28.6095136,
+      "longitude": 77.211796,
+      "lines": []
+    },
+    {
+      "id": "dl-udyog-nagar",
+      "name": "Udyog Nagar",
+      "latitude": 28.681103,
+      "longitude": 77.0808492,
+      "lines": []
+    },
+    {
+      "id": "dl-uttam-nagar-east",
+      "name": "Uttam Nagar East",
+      "latitude": 28.6248465,
+      "longitude": 77.0652861,
+      "lines": []
+    },
+    {
+      "id": "dl-uttam-nagar-west",
+      "name": "Uttam Nagar West",
+      "latitude": 28.621757,
+      "longitude": 77.0557122,
+      "lines": []
+    },
+    {
+      "id": "dl-vaishali",
+      "name": "Vaishali",
+      "latitude": 28.6496701,
+      "longitude": 77.339575,
+      "lines": []
+    },
+    {
+      "id": "dl-vasant-vihar",
+      "name": "Vasant Vihar",
+      "latitude": 28.557827,
+      "longitude": 77.1611168,
+      "lines": []
+    },
+    {
+      "id": "dl-vidhan-sabha",
+      "name": "Vidhan Sabha",
+      "latitude": 28.6863222,
+      "longitude": 77.2217271,
+      "lines": []
+    },
+    {
+      "id": "dl-vinobapuri",
+      "name": "Vinobapuri",
+      "latitude": 28.565871,
+      "longitude": 77.2492973,
+      "lines": []
+    },
+    {
+      "id": "dl-vishwa-vidyalaya",
+      "name": "Vishwa Vidyalaya",
+      "latitude": 28.6950772,
+      "longitude": 77.2147459,
+      "lines": []
+    },
+    {
+      "id": "dl-welcome",
+      "name": "Welcome",
+      "latitude": 28.6720771,
+      "longitude": 77.2774394,
+      "lines": [
+        "Pink Line",
+        "Red Line"
+      ]
+    },
+    {
+      "id": "dl-yamuna-bank",
+      "name": "Yamuna Bank",
+      "latitude": 28.6233124,
+      "longitude": 77.268013,
+      "lines": []
+    },
+    {
+      "id": "dl-yashobhoomi-dwarka-sector-25",
+      "name": "Yashobhoomi Dwarka Sector 25",
+      "latitude": 28.5508323,
+      "longitude": 77.0453073,
+      "lines": []
+    }
+  ]
+}

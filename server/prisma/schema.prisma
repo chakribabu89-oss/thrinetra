@@ -44,6 +44,7 @@ model User {
   invitedMembers   User[]         @relation("Invitations")
   latitude         Float?
   longitude        Float?
+  locationAccuracy Float?
   locationSharedAt DateTime?
   nearbyVisibility Boolean        @default(false)
   createdAt        DateTime       @default(now())

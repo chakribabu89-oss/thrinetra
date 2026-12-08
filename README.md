@@ -10,7 +10,7 @@ A complete mobile-first safety network for CISF women personnel, with a responsi
 
 - Responsive public website with product story, safety principles, technology, FAQ and install flow
 - Complete app-like mobile experience with persistent login and 14 interactive screens
-- Native Android SOS with trusted-contact SMS and location link, continuous offline voice commands, nearby shift network and WebRTC call UI
+- Native Android SOS with trusted-contact SMS and location link, continuous offline voice commands, real opt-in nearby shift network
 - Native protection status and full native Safety / SOS / Voice Commands screens (no simulated status-bar ribbon)
 - Deduplicated trusted contacts (maximum four); a database constraint prevents repeated seed/API entries
 - Anonymous Red Flag Board with voting, comments, flags and six-vote escalation

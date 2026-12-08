@@ -9,7 +9,7 @@ THRINETRA is a concept safety network for CISF women personnel. This repository 
 | Layer | Delivered |
 |---|---|
 | Public website | Instructions, safety rules, privacy/terms, verified public contacts and actual APK download |
-| Web prototype | Invitation demo, profile, shifts, contacts, SOS simulation, nearby network, WebRTC call UI, Red Flag Board, officer/public-contact directory and admin dashboard |
+| Web prototype | Invitation demo, profile, shifts, contacts, SOS simulation, real opt-in nearby network, Red Flag Board, officer/public-contact directory and admin dashboard |
 | PWA | Installable app-like shell; it cannot replace native SMS or background microphone access |
 | API | Express, TypeScript, JWT, bcrypt, Zod, Socket.IO and Prisma/PostgreSQL models |
 | Native Android test APK | Kotlin/Java full-client launcher and safety core: consent onboarding, exact runtime permissions, continuous offline Vosk voice recognition, GPS link, direct SMS to up to four contacts, backend receipt queue, full-screen warning, 112 dialer and home-screen widget |
@@ -153,6 +153,12 @@ Version 0.2.8 removes the loading spinner/panel shown while the Android WebView 
 
 Version 0.2.8 removes the entire loading overlay after the WebView finishes loading. In 0.2.5/0.2.6 an invisible overlay could remain on top and block touches even though the page looked normal. Install 0.2.8 over 0.2.6; no uninstall is needed because both use the same signing key.
 
+### Real nearby location matching
+
+The Nearby screen does not use dummy people or a fixed map centre. A verified member must enable shift availability and grant location permission. The browser/Android WebView supplies the real device coordinates, the API stores them with a 15-minute freshness limit, and the server returns only real opted-in verified members on the same shift within 1, 2 or 5 km. Exact member coordinates are never returned.
+
+The supplied GISCARTA station export contains 274 EPSG:3857 points. It was converted to WGS84 and normalised to 257 unique Delhi/NCR station names in `server/src/data/delhiMetroStations.json`. Nearest-station matching uses haversine distance and returns no station outside the Delhi/NCR coverage bounds, so a Hyderabad location is not mislabelled as a Delhi station. The export has no authoritative line membership or entrance-level coordinates, so station matching is approximate and manual station confirmation may still be needed.
+
 ### Black screen or “Couldn’t connect”
 
 The Android client loads the responsive web app from Render, so it needs internet access even though native SOS can still send SMS. Version 0.2.8 opens the WebView directly with no startup loader overlay. An explicit connection-error screen and retry action appear only after an actual main-page network or HTTP failure.
@@ -166,7 +172,7 @@ Sensitive permissions are requested at runtime with a rationale. Normal permissi
 | Permission | Type | Why it is needed / limitation |
 |---|---|---|
 | `RECORD_AUDIO` | Runtime dangerous | Continuous on-device Vosk recognition while protection is enabled. Audio is streamed to the local model and is never saved or uploaded. |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS. Location is not continuously uploaded by this test app. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Runtime dangerous | Attach a fresh or last-known Google Maps link to SOS and power the Nearby screen while it is open and availability is enabled. There is no background continuous location upload. |
 | `ACCESS_BACKGROUND_LOCATION` | Separate runtime/settings flow on Android 10+ | Allows location access while the phone is locked. User must choose **Allow all the time**. |
 | `SEND_SMS` | Runtime dangerous, policy-restricted | Send SOS directly to trusted contacts without internet. Google Play generally restricts this permission; direct APK/enterprise distribution and carrier behaviour must be reviewed. |
 | `POST_NOTIFICATIONS` | Runtime on Android 13+ | Required for the ongoing foreground-service notification and emergency warning. |
@@ -231,7 +237,7 @@ Use consenting test recipients and record results for every supported device/OS/
 11. **Backend:** test token expiry, invalid token, lost response and idempotent retry.
 12. **Widget:** add, resize, tap SOS, confirm and close safely.
 13. **112:** verify the dialer opens with `112` and does not place the call automatically.
-14. **Privacy:** confirm no audio files are created and no location is sent without SOS/token.
+14. **Privacy:** confirm no audio files are created and no location is sent unless the user triggers SOS or enables the Nearby screen with a valid member session. Nearby responses must not expose another member’s exact coordinates.
 
 ## 9. Official contacts and named officers
 

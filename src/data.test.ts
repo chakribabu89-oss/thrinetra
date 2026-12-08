@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, initialContacts, initialReports, metroLines, nearbyMembers, officers } from './data';
+import { defaultSettings, initialContacts, initialReports, metroLines, officers } from './data';
 
 describe('THRINETRA demo data', () => {
   it('includes every requested Delhi Metro line', () => {
@@ -13,14 +13,14 @@ describe('THRINETRA demo data', () => {
     expect(new Set(initialReports.map((report) => report.id)).size).toBe(initialReports.length);
   });
 
-  it('keeps trusted contacts and nearby results within product limits', () => {
+  it('keeps trusted contacts within product limits', () => {
     expect(initialContacts.length).toBeLessThanOrEqual(4);
-    expect(nearbyMembers.every((member) => parseFloat(member.distance) <= 1000)).toBe(true);
   });
 
   it('uses consent-first defaults and verified officer contacts', () => {
-    expect(defaultSettings.locationSharing).toBe(true);
+    expect(defaultSettings.locationSharing).toBe(false);
     expect(defaultSettings.backgroundLocation).toBe(false);
+    expect(defaultSettings.nearbyVisibility).toBe(false);
     expect(defaultSettings.lockScreenDetails).toBe(false);
     expect(officers.every((officer) => officer.verified.includes('Verified'))).toBe(true);
   });

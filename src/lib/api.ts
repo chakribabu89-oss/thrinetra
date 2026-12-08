@@ -113,6 +113,31 @@ export interface ApiSession {
   user: ApiUser;
 }
 
+export interface ApiStationMatch {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  distanceM: number;
+}
+
+export interface ApiNearbyMember {
+  id: string;
+  username: string;
+  metroLine: string;
+  shift: string;
+  distanceKm: number;
+  stationName: string | null;
+  locationUpdatedAt: string;
+}
+
+export interface ApiNearbyResponse {
+  radiusKm: number;
+  station: ApiStationMatch | null;
+  locationUpdatedAt: string;
+  nearby: ApiNearbyMember[];
+}
+
 export interface ApiContact {
   id: string;
   name: string;
@@ -240,6 +265,9 @@ export const api = {
   addComment: (token: string, id: string, text: string) => apiRequest<{ comment: ApiReportComment }>(`/reports/${id}/comments`, { method: 'POST', body: JSON.stringify({ text }) }, token),
   flagReport: (token: string, id: string) => apiRequest<{ flagged: boolean }>(`/reports/${id}/flag`, { method: 'POST' }, token),
   officers: (token: string) => apiRequest<{ officers: ApiOfficer[] }>('/officers', {}, token),
+  updateNearbyLocation: (token: string, input: { latitude: number; longitude: number; accuracy?: number; nearbyVisibility: boolean }) => apiRequest<{ location: { latitude: number | null; longitude: number | null; locationAccuracy: number | null; locationSharedAt: string | null; nearbyVisibility: boolean }; station: ApiStationMatch | null }>('/nearby/location', { method: 'PUT', body: JSON.stringify(input) }, token),
+  clearNearbyLocation: (token: string) => apiRequest<void>('/nearby/location', { method: 'DELETE' }, token),
+  nearby: (token: string, radiusKm: number) => apiRequest<ApiNearbyResponse>(`/nearby?radiusKm=${encodeURIComponent(radiusKm)}`, {}, token),
   sos: (token: string, location: { eventId?: string; latitude?: number; longitude?: number; accuracy?: number; station?: string; triggerSource?: 'manual' | 'voice' | 'widget' }) => apiRequest<{ event: ApiSosEvent; delivery: { serverReceived: boolean; contactsAttempted: number; contactsConfirmed: number; smsHandedToCarrier: boolean; note: string } }>('/sos', { method: 'POST', body: JSON.stringify(location) }, token),
   activationKey: (token: string) => apiRequest<{ key: string; expiresAt: string }>('/auth/activation-keys', { method: 'POST' }, token),
   adminMembers: (token: string, query = '') => apiRequest<{ members: ApiAdminMember[] }>(`/admin/members${query ? `?query=${encodeURIComponent(query)}` : ''}`, {}, token),
