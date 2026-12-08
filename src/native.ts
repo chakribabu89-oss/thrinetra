@@ -1,6 +1,8 @@
 export interface ThrinetraNativeBridge {
   getProtectionActive(): boolean;
   getEngineState(): string;
+  pauseVoiceForCall?(): boolean;
+  resumeVoiceAfterCall?(): boolean;
   getEmergencyCommand(): string;
   setEmergencyCommand(command: string): boolean;
   openProtection(): void;

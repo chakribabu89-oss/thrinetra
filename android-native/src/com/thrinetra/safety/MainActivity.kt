@@ -265,6 +265,11 @@ class MainActivity : Activity() {
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
+                val originHost = request.origin.host?.lowercase()
+                if (originHost !in setOf("thrinetra.onrender.com", "localhost", "127.0.0.1")) {
+                    request.deny()
+                    return
+                }
                 val resources = request.resources
                 val audioRequested = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 val onlyAudio = audioRequested && resources.all {
@@ -280,6 +285,10 @@ class MainActivity : Activity() {
                 }
                 pendingMediaRequest = request
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequest)
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingMediaRequest === request) pendingMediaRequest = null
             }
 
             override fun onGeolocationPermissionsShowPrompt(
@@ -303,6 +312,34 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getEngineState(): String = SafetyListenerService.getEngineState()
+
+        @JavascriptInterface
+        fun pauseVoiceForCall(): Boolean {
+            if (!SafetyListenerService.isRunning()) return true
+            return try {
+                startService(
+                    Intent(this@MainActivity, SafetyListenerService::class.java)
+                        .setAction(SafetyListenerService.ACTION_PAUSE_FOR_CALL)
+                )
+                true
+            } catch (_: RuntimeException) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun resumeVoiceAfterCall(): Boolean {
+            if (!SafetyPreferences(this@MainActivity).isProtectionActive()) return true
+            return try {
+                startService(
+                    Intent(this@MainActivity, SafetyListenerService::class.java)
+                        .setAction(SafetyListenerService.ACTION_RESUME_AFTER_CALL)
+                )
+                true
+            } catch (_: RuntimeException) {
+                false
+            }
+        }
 
         @JavascriptInterface
         fun getEmergencyCommand(): String = SafetyPreferences(this@MainActivity).getCommand()

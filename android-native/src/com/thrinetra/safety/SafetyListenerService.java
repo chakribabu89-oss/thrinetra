@@ -38,10 +38,13 @@ import java.util.concurrent.Executors;
 public class SafetyListenerService extends Service {
     private static final String TAG = "ThrinetraVoice";
     public static final String ACTION_RELOAD_COMMAND = "com.thrinetra.safety.RELOAD_VOICE_COMMAND";
+    public static final String ACTION_PAUSE_FOR_CALL = "com.thrinetra.safety.PAUSE_FOR_CALL";
+    public static final String ACTION_RESUME_AFTER_CALL = "com.thrinetra.safety.RESUME_AFTER_CALL";
     public static final String STATE_STOPPED = "STOPPED";
     public static final String STATE_STARTING = "STARTING";
     public static final String STATE_LISTENING = "LISTENING";
     public static final String STATE_RETRYING = "RETRYING";
+    public static final String STATE_PAUSED = "PAUSED";
     public static final String STATE_ERROR = "ERROR";
 
     private static final int SAMPLE_RATE = 16000;
@@ -49,6 +52,7 @@ public class SafetyListenerService extends Service {
     private static final long POST_TRIGGER_PAUSE_MS = 3_000L;
 
     private static volatile boolean serviceRunning;
+    private static volatile boolean pausedForCall;
     private static volatile String engineState = STATE_STOPPED;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -98,6 +102,24 @@ public class SafetyListenerService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (destroyed) return START_NOT_STICKY;
+        if (intent != null && ACTION_PAUSE_FOR_CALL.equals(intent.getAction())) {
+            pausedForCall = true;
+            handler.removeCallbacks(recoveryRunnable);
+            stopRecognition();
+            if (running) {
+                engineState = STATE_PAUSED;
+                updateNotification("Paused for nearby audio call…", preferences.getCommand());
+            }
+            return START_STICKY;
+        }
+        if (intent != null && ACTION_RESUME_AFTER_CALL.equals(intent.getAction())) {
+            pausedForCall = false;
+            if (running) {
+                if (model != null) startRecognition();
+                else loadModel();
+                return START_STICKY;
+            }
+        }
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             stopWithError("Microphone permission is required for voice protection.");
             return START_NOT_STICKY;
@@ -133,6 +155,7 @@ public class SafetyListenerService extends Service {
     }
 
     public static boolean isRunning() { return serviceRunning; }
+    public static boolean isPausedForCall() { return pausedForCall; }
     public static String getEngineState() { return engineState; }
 
     private void loadModel() {
@@ -157,7 +180,7 @@ public class SafetyListenerService extends Service {
     }
 
     private void startRecognition() {
-        if (destroyed || !running || model == null) return;
+        if (destroyed || !running || pausedForCall || model == null) return;
         stopRecognition();
         String command = normalize(preferences.getCommand());
         if (command.isEmpty()) command = "help help help";
@@ -190,7 +213,7 @@ public class SafetyListenerService extends Service {
     }
 
     private void scheduleRecovery(Throwable error) {
-        if (destroyed || !running) return;
+        if (destroyed || !running || pausedForCall) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             stopWithError("Microphone permission was revoked. Voice protection stopped.");
             return;
@@ -205,7 +228,7 @@ public class SafetyListenerService extends Service {
     }
 
     private final Runnable recoveryRunnable = () -> {
-        if (!destroyed && running) startRecognition();
+        if (!destroyed && running && !pausedForCall) startRecognition();
     };
 
     private void handleHypothesis(String hypothesis) {
@@ -311,6 +334,7 @@ public class SafetyListenerService extends Service {
         destroyed = true;
         running = false;
         serviceRunning = false;
+        pausedForCall = false;
         engineState = STATE_STOPPED;
         handler.removeCallbacksAndMessages(null);
         modelExecutor.shutdownNow();

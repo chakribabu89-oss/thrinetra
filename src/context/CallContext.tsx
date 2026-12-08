@@ -2,6 +2,7 @@ import { Phone, PhoneOff, ShieldCheck, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from './AppContext';
+import { getNativeBridge } from '../native';
 
 type CallDirection = 'incoming' | 'outgoing';
 type CallStatus = 'ringing' | 'connecting' | 'connected' | 'ended' | 'failed';
@@ -35,12 +36,39 @@ function makeCallId() {
   return globalThis.crypto?.randomUUID?.() ?? `call-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+const iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const turnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+if (turnUrl) {
+  iceServers.push({
+    urls: turnUrl,
+    username: import.meta.env.VITE_TURN_USERNAME as string | undefined,
+    credential: import.meta.env.VITE_TURN_CREDENTIAL as string | undefined,
+  });
+}
+
 function statusCopy(call: ActiveCall) {
   if (call.status === 'ringing') return call.direction === 'incoming' ? 'Incoming audio call' : 'Ringing nearby member…';
   if (call.status === 'connecting') return 'Establishing encrypted audio…';
   if (call.status === 'connected') return 'Connected · encrypted audio';
   if (call.status === 'failed') return call.error ?? 'Call could not connect.';
   return 'Call ended';
+}
+
+function microphoneErrorMessage(cause: unknown) {
+  const name = cause instanceof Error ? cause.name : '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'Microphone access is blocked for THRINETRA. Enable website/app microphone permission and retry.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'The microphone is busy. Offline voice protection is paused during calls; close other microphone apps and retry.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No microphone was found on this device.';
+  }
+  if (name === 'OverconstrainedError') {
+    return 'This device cannot provide the microphone format required for the call.';
+  }
+  return cause instanceof Error ? cause.message : 'The microphone could not be started.';
 }
 
 export function CallProvider({ children }: { children: ReactNode }) {
@@ -51,6 +79,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const socketRef = useRef(socket);
+  const voicePausedRef = useRef(false);
   socketRef.current = socket;
 
   const updateCall = useCallback((update: Partial<ActiveCall> | null) => {
@@ -59,6 +88,24 @@ export function CallProvider({ children }: { children: ReactNode }) {
       callRef.current = next;
       return next;
     });
+  }, []);
+
+  const resumeNativeVoice = useCallback(() => {
+    if (!voicePausedRef.current) return;
+    voicePausedRef.current = false;
+    try { getNativeBridge()?.resumeVoiceAfterCall?.(); } catch { /* Web or older APK: nothing to resume. */ }
+  }, []);
+
+  const pauseNativeVoice = useCallback(async () => {
+    const bridge = getNativeBridge();
+    if (!bridge?.pauseVoiceForCall) return;
+    try {
+      if (bridge.pauseVoiceForCall() === false) return;
+      voicePausedRef.current = true;
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
+    } catch {
+      voicePausedRef.current = false;
+    }
   }, []);
 
   const cleanupMedia = useCallback(() => {
@@ -76,9 +123,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const closeCall = useCallback(() => {
     cleanupMedia();
+    resumeNativeVoice();
     callRef.current = null;
     setActiveCall(null);
-  }, [cleanupMedia]);
+  }, [cleanupMedia, resumeNativeVoice]);
 
   const endCall = useCallback((reason: 'ended' | 'declined' | 'cancelled' | 'failed' = 'ended') => {
     const call = callRef.current;
@@ -93,13 +141,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
       window.setTimeout(closeCall, 1200);
     }
     cleanupMedia();
-  }, [cleanupMedia, closeCall, updateCall]);
+    resumeNativeVoice();
+  }, [cleanupMedia, closeCall, resumeNativeVoice, updateCall]);
 
   const createPeerConnection = useCallback((callId: string, peerId: string) => {
     cleanupMedia();
-    const connection = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-    });
+    const connection = new RTCPeerConnection({ iceServers });
     peerRef.current = connection;
     connection.onicecandidate = (event) => {
       if (event.candidate && socketRef.current?.connected) {
@@ -125,10 +172,22 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const getMicrophone = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('This device or WebView does not support microphone calls.');
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    streamRef.current = stream;
-    return stream;
-  }, []);
+    await pauseNativeVoice();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      streamRef.current = stream;
+      return stream;
+    } catch (cause) {
+      resumeNativeVoice();
+      throw cause;
+    }
+  }, [pauseNativeVoice, resumeNativeVoice]);
 
   const startCall = useCallback(async (peer: CallPeer) => {
     if (!liveMode) {
@@ -147,7 +206,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       stream = await getMicrophone();
     } catch (cause) {
-      showToast(cause instanceof Error ? `Microphone permission is required: ${cause.message}` : 'Microphone permission is required.');
+      showToast(microphoneErrorMessage(cause));
       return;
     }
     const callId = makeCallId();
@@ -182,7 +241,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       stream = await getMicrophone();
     } catch (cause) {
-      showToast(cause instanceof Error ? `Microphone permission is required: ${cause.message}` : 'Microphone permission is required.');
+      showToast(microphoneErrorMessage(cause));
       endCall('declined');
       return;
     }
@@ -250,6 +309,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       else {
         updateCall({ status: 'ended' });
         cleanupMedia();
+        resumeNativeVoice();
         window.setTimeout(closeCall, 1200);
       }
     };
@@ -263,9 +323,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
       socket.off('call:signal', signal);
       socket.off('call:ended', ended);
     };
-  }, [cleanupMedia, closeCall, endCall, showToast, socket, updateCall]);
+  }, [cleanupMedia, closeCall, endCall, resumeNativeVoice, showToast, socket, updateCall]);
 
-  useEffect(() => () => cleanupMedia(), [cleanupMedia]);
+  useEffect(() => () => {
+    cleanupMedia();
+    resumeNativeVoice();
+  }, [cleanupMedia, resumeNativeVoice]);
 
   const call = activeCall;
   return (
