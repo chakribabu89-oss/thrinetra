@@ -103,6 +103,16 @@ authRouter.get('/me', requireAuth, asyncHandler(async (req, res) => {
   res.json({ user: publicUser(req.user!) });
 }));
 
+authRouter.patch('/me', requireAuth, asyncHandler(async (req, res) => {
+  const input = z.object({ shift: z.enum(['A_SHIFT', 'B_SHIFT', 'C_SHIFT']) }).parse(req.body);
+  const user = await prisma.user.update({
+    where: { id: req.user!.id },
+    data: { shift: input.shift },
+  });
+  req.app.get('io')?.to('members:verified').emit('nearby:changed', { userId: user.id });
+  res.json({ user: publicUser(user) });
+}));
+
 authRouter.post('/activation-keys', requireAuth, requireVerified, asyncHandler(async (req, res) => {
   const key = makeKey();
   const record = await prisma.activationKey.create({

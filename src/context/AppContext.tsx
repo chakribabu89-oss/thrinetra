@@ -47,12 +47,13 @@ interface AppContextValue {
   unreadAlerts: number;
   liveMode: boolean;
   connection: ConnectionState;
+  socket: Socket | null;
   showToast: (message: string) => void;
   refreshReports: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, password: string, line: MetroLine, activationKey: string) => Promise<void>;
   logout: () => void;
-  updateUser: (patch: Partial<Member>) => void;
+  updateUser: (patch: Partial<Member>) => Promise<void>;
   addContact: (contact: Omit<Contact, 'id' | 'verified'>) => Promise<boolean>;
   removeContact: (id: string) => Promise<void>;
   addReport: (report: Pick<SafetyReport, 'person' | 'role' | 'line' | 'reason'>) => Promise<boolean>;
@@ -176,6 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [liveReports, setLiveReports] = useState<SafetyReport[]>([]);
   const [liveOfficers, setLiveOfficers] = useState<Officer[]>([]);
   const [connection, setConnection] = useState<ConnectionState>(token ? 'connecting' : 'demo');
+  const [socket, setSocket] = useState<Socket | null>(null);
   const [activationKey, setActivationKey] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -320,6 +322,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     const socket = io(socketUrl, { auth: { token }, transports: ['polling', 'websocket'] });
     socketRef.current = socket;
+    setSocket(socket);
     socket.on('connect', () => {
       setConnection('live');
       void Promise.all([refreshReports(), refreshContacts(), refreshOfficers()]).catch(() => setConnection('offline'));
@@ -356,6 +359,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       socket.disconnect();
       socketRef.current = null;
+      setSocket(null);
     };
   }, [token, refreshReports, refreshContacts, pushAlert, showToast]);
 
@@ -393,10 +397,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     showToast('You have been signed out.');
   }, [setDemoUser, showToast]);
 
-  const updateUser = useCallback((patch: Partial<Member>) => {
-    if (liveMode) setLiveUser((current) => current ? { ...current, ...patch } : current);
-    else setDemoUser((current) => ({ ...current, ...patch }));
-  }, [liveMode, setDemoUser]);
+  const updateUser = useCallback(async (patch: Partial<Member>) => {
+    if (liveMode) {
+      if (!token) throw new Error('Your session is still loading. Please try again.');
+      if (patch.shift) {
+        const shift = patch.shift.toUpperCase().replace(/\s+/g, '_') as 'A_SHIFT' | 'B_SHIFT' | 'C_SHIFT';
+        const result = await api.updateShift(token, shift);
+        const next = mapUser(result.user);
+        setLiveUser(next);
+        cacheMember(next);
+        return;
+      }
+      setLiveUser((current) => current ? { ...current, ...patch } : current);
+      return;
+    }
+    setDemoUser((current) => ({ ...current, ...patch }));
+  }, [liveMode, token, setDemoUser]);
 
   const addContact = useCallback(async (contact: Omit<Contact, 'id' | 'verified'>) => {
     if (liveMode && token) {
@@ -601,9 +617,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(() => ({
     user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts,
-    liveMode, connection, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport,
+    liveMode, connection, socket, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport,
     voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall,
-  }), [user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts, liveMode, connection, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport, voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall]);
+  }), [user, contacts, reports, officers, alerts, settings, activationKey, emergency, toast, installPrompt, unreadAlerts, liveMode, connection, socket, showToast, refreshReports, login, register, logout, updateUser, addContact, removeContact, addReport, voteReport, addComment, flagReport, updateSettings, generateActivationKey, startSOS, cancelSOS, markAlertsRead, promptInstall]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

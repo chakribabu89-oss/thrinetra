@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../src/lib/prisma';
 import { asyncHandler } from '../src/lib/http';
 import { requireAuth, requireVerified } from '../src/middleware/auth';
-import { distanceMeters, nearestMetroStation } from '../src/lib/stations';
+import { bearingDegrees, distanceMeters, nearestMetroStation } from '../src/lib/stations';
 
 export const nearbyRouter = Router();
 nearbyRouter.use(requireAuth, requireVerified);
@@ -37,6 +37,7 @@ nearbyRouter.put('/location', asyncHandler(async (req, res) => {
     select: { latitude: true, longitude: true, locationAccuracy: true, locationSharedAt: true, nearbyVisibility: true },
   });
 
+  req.app.get('io')?.to('members:verified').emit('nearby:changed', { userId: req.user!.id });
   res.json({
     location: user,
     station: user.latitude !== null && user.longitude !== null
@@ -56,6 +57,7 @@ nearbyRouter.delete('/location', asyncHandler(async (req, res) => {
       nearbyVisibility: false,
     },
   });
+  req.app.get('io')?.to('members:verified').emit('nearby:changed', { userId: req.user!.id });
   res.status(204).end();
 }));
 
@@ -93,13 +95,25 @@ nearbyRouter.get('/', asyncHandler(async (req, res) => {
     .map((member) => {
       const exactDistanceM = distanceMeters(currentUser.latitude!, currentUser.longitude!, member.latitude!, member.longitude!);
       const station = nearestMetroStation(member.latitude!, member.longitude!);
+      const useStationForDirections = station !== null && station.distanceM <= 1000;
       return {
         id: member.id,
         username: member.username,
         metroLine: member.metroLine,
         shift: member.shift,
+        distanceM: Math.round(exactDistanceM),
         distanceKm: Number((exactDistanceM / 1000).toFixed(3)),
+        bearingDegrees: Number(bearingDegrees(currentUser.latitude!, currentUser.longitude!, member.latitude!, member.longitude!).toFixed(1)),
         stationName: station?.name ?? null,
+        station,
+        navigationTarget: useStationForDirections
+          ? { latitude: station.latitude, longitude: station.longitude, approximate: false, label: station.name }
+          : {
+              latitude: Number(member.latitude!.toFixed(3)),
+              longitude: Number(member.longitude!.toFixed(3)),
+              approximate: true,
+              label: 'Approximate nearby area',
+            },
         locationUpdatedAt: member.locationSharedAt,
       };
     })
@@ -109,6 +123,7 @@ nearbyRouter.get('/', asyncHandler(async (req, res) => {
 
   res.json({
     radiusKm: input.radiusKm,
+    shift: currentUser.shift,
     station: nearestMetroStation(currentUser.latitude, currentUser.longitude),
     locationUpdatedAt: currentUser.locationSharedAt,
     nearby,

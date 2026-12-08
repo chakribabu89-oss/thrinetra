@@ -15,7 +15,7 @@ A complete mobile-first safety network for CISF women personnel, with a responsi
 - Deduplicated trusted contacts (maximum four); a database constraint prevents repeated seed/API entries
 - Anonymous Red Flag Board with voting, comments, flags and six-vote escalation
 - Senior women officer directory with complaint categories
-- Profile, shift selection and 30-second single-use activation key demo
+- Profile with server-saved shift selection and 30-second single-use activation keys
 - Admin dashboard demo with members, reports, invitation ledger and officer management
 - PWA manifest and service worker
 - Express + TypeScript + Prisma API starter
@@ -52,7 +52,7 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 ./android-native/build-apk.sh
 ```
 
-The signed test build is written to `public/downloads/THRINETRA-0.2.8-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client at authentication (or the saved member session), while the native Java safety core provides continuous offline Vosk recognition, synced trusted contacts, persistent login, SOS, permissions, SMS/GPS, retries and the home-screen widget. Version 0.2.8 opens the WebView directly without a startup loader overlay. Actual network failures still show a connection-error message and retry action. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. The APK is about 63 MB because it bundles the English model and ARM native libraries. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
+The signed test build is written to `public/downloads/THRINETRA-0.2.9-debug.apk` and linked from the website's **Download app** dialog. Its Kotlin launcher opens the complete responsive THRINETRA client at authentication (or the saved member session), while the native Java safety core provides continuous offline Vosk recognition, synced trusted contacts, persistent login, SOS, permissions, SMS/GPS, retries and the home-screen widget. Version 0.2.9 keeps the direct WebView startup and adds WebView microphone permission handling for real nearby audio calls. Actual network failures still show a connection-error message and retry action. The direct build uses Android build tools and Kotlin, with no Gradle or AndroidX. The APK is about 63 MB because it bundles the English model and ARM native libraries. See [THRINETRA_BUILD_GUIDE.md](./THRINETRA_BUILD_GUIDE.md) before installing or testing it.
 
 ### Demo registration key
 

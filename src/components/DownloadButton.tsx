@@ -13,7 +13,7 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
       <Modal open={open} onClose={() => setOpen(false)} title="Take THRINETRA with you">
         <div className="install-preview">
           <img src="/assets/thrinetra-icon.png" alt="THRINETRA" />
-          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.8 test build</span></div>
+          <div><strong>THRINETRA</strong><span>Kotlin Android · Version 0.2.9 test build</span></div>
         </div>
         <div className="install-options">
           <div className="install-option">
@@ -27,10 +27,10 @@ export function DownloadButton({ className = '', label = 'Download app' }: { cla
           </div>
         </div>
         <div className="notice notice-gold"><ShieldAlert size={18} /><span><strong>Test build, not a production safety service.</strong> The offline phrase engine passed host audio tests, but no physical-device test has been completed in this workspace. Do not rely on this APK until SMS, GPS, locked-screen, false-positive and battery behaviour pass real-device drills.</span></div>
-        <div className="notice"><ShieldAlert size={18} /><span><strong>Updating from 0.2.4 or earlier?</strong> Version 0.2.8 uses a replacement debug signing key. Uninstall the old THRINETRA app once before installing this version. This clears local Android settings; your web account remains.</span></div>
-        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.8-debug.apk" download>Download Android APK</a>
+        <div className="notice"><ShieldAlert size={18} /><span><strong>Updating from 0.2.4 or earlier?</strong> Version 0.2.9 uses the same replacement debug signing key as 0.2.8. Uninstall the old THRINETRA app once before installing this version. This clears local Android settings; your web account remains.</span></div>
+        <a className="button button-primary button-full" href="/downloads/THRINETRA-0.2.9-debug.apk" download>Download Android APK</a>
         <a className="button button-secondary button-full" href="/THRINETRA_BUILD_GUIDE.md" download><FileText size={17} /> Download build, permission & hosting guide</a>
-        <p className="install-hash">SHA-256: <code>05ea58b4b177947d2b1617f179797ffd0e177f10722b280e50af5a159b4e4b09</code></p>
+        <p className="install-hash">SHA-256: <code>939c483bd4acfd2b435afa009ac5fcdcd3a4ad1dae4b804983542a5ca0ae8018</code></p>
       </Modal>
     </>
   );

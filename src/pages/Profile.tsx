@@ -10,6 +10,7 @@ import type { Shift } from '../data';
 export default function Profile() {
   const { user, updateUser, activationKey, generateActivationKey, logout, showToast } = useApp();
   const [seconds, setSeconds] = useState(30);
+  const [savingShift, setSavingShift] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,6 +24,19 @@ export default function Profile() {
     if (!activationKey || seconds === 0) return;
     try { await navigator.clipboard.writeText(activationKey); showToast('Activation key copied. Share it privately.'); }
     catch { showToast('Copy this key privately before it expires.'); }
+  };
+
+  const changeShift = async (shift: Shift) => {
+    if (savingShift || shift === user.shift) return;
+    setSavingShift(true);
+    try {
+      await updateUser({ shift });
+      showToast(`Shift updated to ${shift}. Nearby matching now uses this shift.`);
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : 'Could not update your shift. Please retry.');
+    } finally {
+      setSavingShift(false);
+    }
   };
 
   return (
@@ -39,7 +53,7 @@ export default function Profile() {
         <div><Users size={17} /><span>Invited by</span><strong>{user.invitedBy ?? 'Not recorded'}</strong></div>
         <div><ShieldCheck size={17} /><span>Account status</span><strong>{user.status}</strong></div>
       </section>
-      <section className="panel shift-panel"><div className="panel-heading"><div><UserRound size={17} /><h2>My shift</h2></div><StatusPill tone="gold">Configurable</StatusPill></div><p>Select your current shift for nearby safety matching.</p><div className="shift-options">{(['A Shift', 'B Shift', 'C Shift'] as Shift[]).map((shift) => <button key={shift} className={user.shift === shift ? 'active' : ''} onClick={() => { updateUser({ shift }); showToast(`Shift updated to ${shift}.`); }}>{shift}</button>)}</div></section>
+      <section className="panel shift-panel"><div className="panel-heading"><div><UserRound size={17} /><h2>My shift</h2></div><StatusPill tone="gold">{savingShift ? 'Saving…' : 'Configurable'}</StatusPill></div><p>Select your current shift for nearby safety matching. This is saved to your account and used by the server.</p><div className="shift-options">{(['A Shift', 'B Shift', 'C Shift'] as Shift[]).map((shift) => <button key={shift} className={user.shift === shift ? 'active' : ''} disabled={savingShift} onClick={() => void changeShift(shift)}>{shift}</button>)}</div></section>
       <section className="panel activation-panel">
         <div className="panel-heading"><div><KeyRound size={18} /><h2>Invite a sister</h2></div><StatusPill tone="gold">30 sec key</StatusPill></div>
         <p>Generate a single-use activation key for a verified colleague. The key expires after 30 seconds.</p>

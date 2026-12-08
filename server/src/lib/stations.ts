@@ -44,6 +44,16 @@ export function distanceMeters(aLat: number, aLon: number, bLat: number, bLon: n
   return 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
 }
 
+export function bearingDegrees(aLat: number, aLon: number, bLat: number, bLon: number) {
+  const rad = Math.PI / 180;
+  const startLat = aLat * rad;
+  const endLat = bLat * rad;
+  const deltaLon = (bLon - aLon) * rad;
+  const y = Math.sin(deltaLon) * Math.cos(endLat);
+  const x = Math.cos(startLat) * Math.sin(endLat) - Math.sin(startLat) * Math.cos(endLat) * Math.cos(deltaLon);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
 export function isInsideDelhiMetroCoverage(latitude: number, longitude: number) {
   return latitude >= delhiMetroCoverage.minLatitude
     && latitude <= delhiMetroCoverage.maxLatitude

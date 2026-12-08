@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
+import { CallProvider } from './context/CallContext';
 import { AdminAuthProvider, useAdminAuth } from './context/AdminAuthContext';
 import { Toast } from './components/Toast';
 import { MobileLayout } from './components/MobileLayout';
@@ -55,6 +56,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppProvider>
+        <CallProvider>
         <AdminAuthProvider>
         <ScrollToTop />
         <Routes>
@@ -84,6 +86,7 @@ export default function App() {
         </Routes>
         <Toast />
         </AdminAuthProvider>
+        </CallProvider>
       </AppProvider>
     </BrowserRouter>
   );

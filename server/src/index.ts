@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import { authRouter } from '../routes/auth';
 import { contactsRouter } from '../routes/contacts';
 import { sosRouter } from '../routes/sos';
@@ -16,6 +16,7 @@ import { adminRouter } from '../routes/admin';
 import { errorHandler } from './middleware/error';
 import { verifyToken } from './lib/auth';
 import { prisma } from './lib/prisma';
+import { distanceMeters } from './lib/stations';
 
 const app = express();
 const httpServer = createServer(app);
@@ -62,12 +63,150 @@ io.use(async (socket, next) => {
   }
 });
 
+type CallAck = (response: { ok: boolean; error?: string }) => void;
+type CallSignal = {
+  description?: { type: string; sdp?: string };
+  candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+};
+interface ActiveCall {
+  id: string;
+  callerId: string;
+  calleeId: string;
+  status: 'ringing' | 'accepted';
+  createdAt: number;
+  timeout: NodeJS.Timeout;
+}
+
+const activeCalls = new Map<string, ActiveCall>();
+const CALL_RING_TIMEOUT_MS = 45_000;
+
+function finishCall(callId: string, reason: string) {
+  const call = activeCalls.get(callId);
+  if (!call) return;
+  clearTimeout(call.timeout);
+  activeCalls.delete(callId);
+  io.to(`user:${call.callerId}`).emit('call:ended', { callId, reason });
+  io.to(`user:${call.calleeId}`).emit('call:ended', { callId, reason });
+}
+
+function userHasActiveCall(userId: string) {
+  return [...activeCalls.values()].some((call) => call.callerId === userId || call.calleeId === userId);
+}
+
+async function canCallNearbyMember(callerId: string, calleeId: string) {
+  const [caller, callee] = await Promise.all([
+    prisma.user.findUnique({ where: { id: callerId } }),
+    prisma.user.findUnique({ where: { id: calleeId } }),
+  ]);
+  if (!caller || !callee
+    || caller.role !== 'MEMBER' || callee.role !== 'MEMBER'
+    || caller.status !== 'VERIFIED' || callee.status !== 'VERIFIED'
+    || caller.shift !== callee.shift
+    || !caller.nearbyVisibility || !callee.nearbyVisibility
+    || caller.latitude === null || caller.longitude === null
+    || callee.latitude === null || callee.longitude === null) {
+    return false;
+  }
+  return distanceMeters(caller.latitude, caller.longitude, callee.latitude, callee.longitude) <= 5000;
+}
+
+function registerCallHandlers(socket: Socket) {
+  const auth = socket.data.auth as { sub: string; role: string; status: string };
+
+  socket.on('call:invite', async (payload: {
+    callId?: unknown;
+    toUserId?: unknown;
+    offer?: unknown;
+  }, ack?: CallAck) => {
+    try {
+      const callId = typeof payload?.callId === 'string' ? payload.callId : '';
+      const toUserId = typeof payload?.toUserId === 'string' ? payload.toUserId : '';
+      const offer = payload?.offer as { type?: unknown; sdp?: unknown } | undefined;
+      if (!callId || callId.length > 100 || !toUserId || toUserId === auth.sub
+        || !offer || offer.type !== 'offer' || typeof offer.sdp !== 'string') {
+        throw new Error('Invalid call invitation.');
+      }
+      if (auth.role !== 'MEMBER' || auth.status !== 'VERIFIED') throw new Error('A verified member account is required.');
+      if (activeCalls.has(callId) || userHasActiveCall(auth.sub) || userHasActiveCall(toUserId)) {
+        throw new Error('One of the members is already in a call.');
+      }
+      if (!(await canCallNearbyMember(auth.sub, toUserId))) {
+        throw new Error('Calls are available only between opted-in, verified members on the same shift within 5 km.');
+      }
+      const callee = await prisma.user.findUnique({ where: { id: toUserId }, select: { username: true } });
+      if (!callee) throw new Error('That member is no longer available.');
+      const call: ActiveCall = {
+        id: callId,
+        callerId: auth.sub,
+        calleeId: toUserId,
+        status: 'ringing',
+        createdAt: Date.now(),
+        timeout: setTimeout(() => finishCall(callId, 'timeout'), CALL_RING_TIMEOUT_MS),
+      };
+      activeCalls.set(callId, call);
+      io.to(`user:${toUserId}`).emit('call:incoming', {
+        callId,
+        caller: { id: auth.sub, username: (await prisma.user.findUnique({ where: { id: auth.sub }, select: { username: true } }))?.username ?? 'Nearby member' },
+        offer: { type: 'offer', sdp: offer.sdp },
+      });
+      ack?.({ ok: true });
+    } catch (cause) {
+      ack?.({ ok: false, error: cause instanceof Error ? cause.message : 'Could not start the call.' });
+    }
+  });
+
+  socket.on('call:accept', (payload: { callId?: unknown } | undefined, ack?: CallAck) => {
+    const call = typeof payload?.callId === 'string' ? activeCalls.get(payload.callId) : undefined;
+    if (!call || call.calleeId !== auth.sub || call.status !== 'ringing') {
+      ack?.({ ok: false, error: 'This call is no longer available.' });
+      return;
+    }
+    clearTimeout(call.timeout);
+    call.status = 'accepted';
+    io.to(`user:${call.callerId}`).emit('call:accepted', { callId: call.id });
+    ack?.({ ok: true });
+  });
+
+  socket.on('call:signal', (payload: { callId?: unknown; toUserId?: unknown; signal?: unknown } | undefined, ack?: CallAck) => {
+    const call = typeof payload?.callId === 'string' ? activeCalls.get(payload.callId) : undefined;
+    if (!call || call.status !== 'accepted' || (auth.sub !== call.callerId && auth.sub !== call.calleeId)) {
+      ack?.({ ok: false, error: 'Call session not found.' });
+      return;
+    }
+    const targetId = auth.sub === call.callerId ? call.calleeId : call.callerId;
+    if (payload?.toUserId !== targetId || !payload.signal || typeof payload.signal !== 'object') {
+      ack?.({ ok: false, error: 'Invalid call signal.' });
+      return;
+    }
+    io.to(`user:${targetId}`).emit('call:signal', { callId: call.id, signal: payload.signal as CallSignal });
+    ack?.({ ok: true });
+  });
+
+  socket.on('call:end', (payload: { callId?: unknown; reason?: unknown } | undefined, ack?: CallAck) => {
+    const call = typeof payload?.callId === 'string' ? activeCalls.get(payload.callId) : undefined;
+    if (!call || (auth.sub !== call.callerId && auth.sub !== call.calleeId)) {
+      ack?.({ ok: false, error: 'Call session not found.' });
+      return;
+    }
+    const allowedReasons = new Set(['ended', 'declined', 'cancelled', 'failed']);
+    const reason = typeof payload?.reason === 'string' && allowedReasons.has(payload.reason) ? payload.reason : 'ended';
+    finishCall(call.id, reason);
+    ack?.({ ok: true });
+  });
+}
+
 io.on('connection', (socket) => {
   const auth = socket.data.auth;
   socket.join(`user:${auth.sub}`);
   if (auth.role === 'ADMIN' && auth.status === 'VERIFIED') socket.join('admins');
   if (auth.role === 'MEMBER' && auth.status === 'VERIFIED') socket.join('members:verified');
   socket.on('sos:subscribe', () => socket.join(`user:${auth.sub}`));
+  registerCallHandlers(socket);
+  socket.on('disconnect', () => {
+    for (const call of [...activeCalls.values()]) {
+      if (call.callerId === auth.sub || call.calleeId === auth.sub) finishCall(call.id, 'ended');
+    }
+  });
 });
 
 const port = Number(process.env.PORT ?? 4000);

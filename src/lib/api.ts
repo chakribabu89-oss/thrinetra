@@ -121,18 +121,30 @@ export interface ApiStationMatch {
   distanceM: number;
 }
 
+export interface ApiNavigationTarget {
+  latitude: number;
+  longitude: number;
+  approximate: boolean;
+  label: string;
+}
+
 export interface ApiNearbyMember {
   id: string;
   username: string;
   metroLine: string;
   shift: string;
+  distanceM: number;
   distanceKm: number;
+  bearingDegrees: number;
   stationName: string | null;
+  station: ApiStationMatch | null;
+  navigationTarget: ApiNavigationTarget;
   locationUpdatedAt: string;
 }
 
 export interface ApiNearbyResponse {
   radiusKm: number;
+  shift: 'A_SHIFT' | 'B_SHIFT' | 'C_SHIFT';
   station: ApiStationMatch | null;
   locationUpdatedAt: string;
   nearby: ApiNearbyMember[];
@@ -255,6 +267,7 @@ export const api = {
   refresh: (refreshToken: string) => apiRequest<{ token: string; refreshToken: string; refreshTokenExpiresAt: string }>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
   logout: (refreshToken: string) => apiRequest<void>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
   me: (token: string) => apiRequest<{ user: ApiUser }>('/auth/me', {}, token),
+  updateShift: (token: string, shift: 'A_SHIFT' | 'B_SHIFT' | 'C_SHIFT') => apiRequest<{ user: ApiUser }>('/auth/me', { method: 'PATCH', body: JSON.stringify({ shift }) }, token),
   adminMe: (token: string) => apiRequest<{ user: ApiUser }>('/auth/admin/me', {}, token),
   contacts: (token: string) => apiRequest<{ contacts: ApiContact[] }>('/contacts', {}, token),
   addContact: (token: string, input: { name: string; phone: string; relationship?: string }) => apiRequest<{ contact: ApiContact }>('/contacts', { method: 'POST', body: JSON.stringify(input) }, token),

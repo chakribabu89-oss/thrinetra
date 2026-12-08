@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -41,9 +42,11 @@ class MainActivity : Activity() {
     private var failedMainFrame = false
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private var pendingMediaRequest: PermissionRequest? = null
 
     private val websiteUrl = "https://thrinetra.onrender.com/login?source=app"
     private val locationRequest = 210
+    private val microphoneRequest = 211
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -261,6 +264,24 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(NativeVoiceBridge(), "ThrinetraNative")
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val resources = request.resources
+                val audioRequested = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                val onlyAudio = audioRequested && resources.all {
+                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                }
+                if (!onlyAudio) {
+                    request.deny()
+                    return
+                }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(resources)
+                    return
+                }
+                pendingMediaRequest = request
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequest)
+            }
+
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String,
                 callback: GeolocationPermissions.Callback
@@ -396,6 +417,13 @@ class MainActivity : Activity() {
             pendingGeoCallback?.invoke(pendingGeoOrigin, granted, false)
             pendingGeoCallback = null
             pendingGeoOrigin = null
+        } else if (requestCode == microphoneRequest) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingMediaRequest?.let { request ->
+                if (granted) request.grant(request.resources)
+                else request.deny()
+            }
+            pendingMediaRequest = null
         }
     }
 
