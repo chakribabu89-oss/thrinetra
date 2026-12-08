@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.10 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
+The Android app is in [`../android-native`](../android-native). Version 0.2.11 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
 
 ## What appears on the phone
 
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.10-debug.apk` (about 63 MB, ARM64/ARMv7).
+Output: `public/downloads/THRINETRA-0.2.11-debug.apk` (about 63 MB, ARM64/ARMv7).
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle, Compose or AndroidX. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -54,7 +54,7 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 
 ## Updating from 0.1.0
 
-Version 0.2.10 uses the same replacement debug signing key as 0.2.8 because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.10; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.10 builds use the replacement key and can update normally.
+Version 0.2.11 uses the same replacement debug signing key as 0.2.8 because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.11; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.11 builds use the replacement key and can update normally.
 
 ## Not yet production-complete
 
@@ -63,7 +63,7 @@ Version 0.2.10 uses the same replacement debug signing key as 0.2.8 because the 
 - Speech recognition is offline and best-effort, not guaranteed 24/7, and has a battery cost. Android 15+ may require reopening the app once after reboot.
 - Full-screen intents and background starts are restricted on modern Android/OEMs.
 - The APK is debug-signed; release signing and a production application ID are still required.
-- Nearby audio calling uses real WebRTC signalling and requires microphone permission plus a live connection. Android 0.2.10 pauses the native Vosk listener while a call uses the microphone and resumes it afterward; physical-device and restrictive-NAT testing are still required.
+- Nearby audio calling uses real WebRTC signalling and requires microphone permission plus a live connection. Android 0.2.11 pauses the native Vosk listener while a call uses the microphone and resumes it afterward; physical-device and restrictive-NAT testing are still required.
 - Named senior women officer and Internal Committee contacts require an authorized CISF directory. No personal numbers or private emails were invented.
 
 See [`../THRINETRA_BUILD_GUIDE.md`](../THRINETRA_BUILD_GUIDE.md) for permissions, installation steps, device drills, production secrets and deployment instructions.

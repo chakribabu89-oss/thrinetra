@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var pendingMediaRequest: PermissionRequest? = null
+    private var webMicrophoneStatus = "NOT_REQUESTED"
 
     private val websiteUrl = "https://thrinetra.onrender.com/login?source=app"
     private val locationRequest = 210
@@ -266,29 +267,35 @@ class MainActivity : Activity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 val originHost = request.origin.host?.lowercase()
+                val resources = request.resources.joinToString(",")
+                webMicrophoneStatus = "REQUESTED origin=$originHost resources=$resources"
                 if (originHost !in setOf("thrinetra.onrender.com", "localhost", "127.0.0.1")) {
+                    webMicrophoneStatus = "DENIED_ORIGIN origin=$originHost"
                     request.deny()
                     return
                 }
-                val resources = request.resources
-                val audioRequested = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                val onlyAudio = audioRequested && resources.all {
-                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
-                }
-                if (!onlyAudio) {
+                val audioRequested = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                if (!audioRequested) {
+                    webMicrophoneStatus = "DENIED_NO_AUDIO resources=$resources"
                     request.deny()
                     return
                 }
+                val audioOnly = arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                    request.grant(resources)
+                    webMicrophoneStatus = "GRANTED_AUDIO origin=$originHost"
+                    request.grant(audioOnly)
                     return
                 }
+                webMicrophoneStatus = "ANDROID_PERMISSION_REQUIRED origin=$originHost"
                 pendingMediaRequest = request
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), microphoneRequest)
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                if (pendingMediaRequest === request) pendingMediaRequest = null
+                if (pendingMediaRequest === request) {
+                    pendingMediaRequest = null
+                    webMicrophoneStatus = "CANCELED_BY_PAGE"
+                }
             }
 
             override fun onGeolocationPermissionsShowPrompt(
@@ -312,6 +319,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun getEngineState(): String = SafetyListenerService.getEngineState()
+
+        @JavascriptInterface
+        fun getWebMicrophoneStatus(): String = webMicrophoneStatus
 
         @JavascriptInterface
         fun pauseVoiceForCall(): Boolean {
@@ -457,8 +467,13 @@ class MainActivity : Activity() {
         } else if (requestCode == microphoneRequest) {
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             pendingMediaRequest?.let { request ->
-                if (granted) request.grant(request.resources)
-                else request.deny()
+                if (granted) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    webMicrophoneStatus = "GRANTED_AFTER_ANDROID_PROMPT"
+                } else {
+                    request.deny()
+                    webMicrophoneStatus = "DENIED_BY_ANDROID_USER"
+                }
             }
             pendingMediaRequest = null
         }

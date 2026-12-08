@@ -56,19 +56,23 @@ function statusCopy(call: ActiveCall) {
 
 function microphoneErrorMessage(cause: unknown) {
   const name = cause instanceof Error ? cause.name : '';
+  let message = 'The microphone could not be started.';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-    return 'Microphone access is blocked for THRINETRA. Enable website/app microphone permission and retry.';
+    message = 'Microphone access is blocked for THRINETRA. Enable website/app microphone permission and retry.';
+  } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+    message = 'The microphone is busy. Offline voice protection is paused during calls; close other microphone apps and retry.';
+  } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    message = 'No microphone was found on this device.';
+  } else if (name === 'OverconstrainedError') {
+    message = 'This device cannot provide the microphone format required for the call.';
+  } else if (cause instanceof Error) {
+    message = cause.message;
   }
-  if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return 'The microphone is busy. Offline voice protection is paused during calls; close other microphone apps and retry.';
-  }
-  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'No microphone was found on this device.';
-  }
-  if (name === 'OverconstrainedError') {
-    return 'This device cannot provide the microphone format required for the call.';
-  }
-  return cause instanceof Error ? cause.message : 'The microphone could not be started.';
+  try {
+    const status = getNativeBridge()?.getWebMicrophoneStatus?.();
+    if (status) message += ` WebView: ${status}.`;
+  } catch { /* Diagnostics are optional. */ }
+  return message;
 }
 
 export function CallProvider({ children }: { children: ReactNode }) {
@@ -174,13 +178,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('This device or WebView does not support microphone calls.');
     await pauseNativeVoice();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       return stream;
     } catch (cause) {
