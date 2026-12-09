@@ -12,6 +12,7 @@ export interface ThrinetraNativeBridge {
   getEmergencyCommand(): string;
   setEmergencyCommand(command: string): boolean;
   openProtection(): void;
+  onHomeScreenReady?(): void;
   syncMemberSession(token: string | null, userId: string | null, username: string | null): void;
   syncTrustedContacts(contactsJson: string): void;
   clearMemberSession(): void;

@@ -4,6 +4,8 @@ import { Modal, StatusPill } from '../components/UI';
 import { useApp } from './AppContext';
 import { getNativeBridge } from '../native';
 import { api, ApiError } from '../lib/api';
+import { formatCallDuration } from '../lib/callFormat';
+import { playDisconnectedSound, startCallSound, stopCallSound, unlockCallSound } from '../lib/callSounds';
 import { getStoredAccessToken } from '../lib/session';
 
 type CallDirection = 'incoming' | 'outgoing';
@@ -21,6 +23,8 @@ interface ActiveCall {
   status: CallStatus;
   error?: string;
   offer?: RTCSessionDescriptionInit;
+  connectedAt?: number;
+  endedAt?: number;
 }
 
 interface CallContextValue {
@@ -80,6 +84,8 @@ function microphoneErrorMessage(cause: unknown) {
 export function CallProvider({ children }: { children: ReactNode }) {
   const { socket, liveMode, showToast } = useApp();
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
+  const [callClock, setCallClock] = useState(Date.now());
+  const previousCallStatus = useRef<CallStatus | null>(null);
   const callRef = useRef<ActiveCall | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -120,11 +126,35 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const updateCall = useCallback((update: Partial<ActiveCall> | null) => {
     setActiveCall((current) => {
-      const next = update === null ? null : current ? { ...current, ...update } : current;
+      let next = update === null ? null : current ? { ...current, ...update } : current;
+      if (current && next) {
+        if (next.status === 'connected' && !next.connectedAt) next.connectedAt = Date.now();
+        if (current.status === 'connected' && next.status !== 'connected' && !next.endedAt) next.endedAt = Date.now();
+      }
       callRef.current = next;
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (activeCall?.status !== 'connected') return;
+    setCallClock(Date.now());
+    const timer = window.setInterval(() => setCallClock(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [activeCall?.status, activeCall?.callId]);
+
+  useEffect(() => {
+    const status = activeCall?.status ?? null;
+    if (status === 'ringing' && activeCall?.direction === 'outgoing') void startCallSound('ringing');
+    else if (status === 'connecting') void startCallSound('connecting');
+    else stopCallSound();
+
+    const previous = previousCallStatus.current;
+    if ((status === 'ended' || status === 'failed') && previous !== status) void playDisconnectedSound();
+    previousCallStatus.current = status;
+  }, [activeCall?.status, activeCall?.direction]);
+
+  useEffect(() => () => stopCallSound(), []);
 
   const resumeNativeVoice = useCallback(() => {
     if (!voicePausedRef.current) return;
@@ -225,6 +255,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, [pauseNativeVoice, resumeNativeVoice]);
 
   const startCall = useCallback(async (peer: CallPeer) => {
+    void unlockCallSound();
     if (!liveMode) {
       showToast('Sign in with a verified member account to call nearby colleagues.');
       return;
@@ -273,6 +304,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, [createPeerConnection, endCall, getMicrophone, liveMode, showToast]);
 
   const answerCall = useCallback(async () => {
+    void unlockCallSound();
     const call = callRef.current;
     if (!call || call.direction !== 'incoming' || !call.offer) return;
     if (!socketRef.current?.connected && !(await waitForSocketConnection())) {
@@ -457,6 +489,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, [activeCall?.status, activeCall?.callId, playRemoteAudio, stopNativeIncomingCall]);
 
   const call = activeCall;
+  const callDurationSeconds = call?.connectedAt
+    ? Math.max(0, Math.floor(((call.endedAt ?? callClock) - call.connectedAt) / 1_000))
+    : 0;
   return (
     <CallContext.Provider value={{ activeCall, startCall, answerCall, declineCall, endCall: () => endCall(), closeCall }}>
       {children}
@@ -476,6 +511,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
             <h3>{call.peer.username}</h3>
             <p>Nearby verified colleague</p>
             <StatusPill tone={call.status === 'connected' ? 'green' : call.status === 'failed' ? 'red' : 'gold'}>{statusCopy(call)}</StatusPill>
+            {(call.status === 'connected' || call.endedAt) && (
+              <p className="call-duration" aria-label={`Call duration ${formatCallDuration(callDurationSeconds)}`}>
+                {formatCallDuration(callDurationSeconds)}
+              </p>
+            )}
             <div className={`call-wave ${call.status === 'ringing' || call.status === 'connecting' ? 'active' : ''}`}>{Array.from({ length: 15 }).map((_, index) => <i key={index} style={{ animationDelay: `${index * 0.07}s` }} />)}</div>
             {call.status === 'ringing' && call.direction === 'incoming' && (
               <div className="call-controls">

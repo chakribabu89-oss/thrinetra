@@ -61,6 +61,11 @@ export default function Home() {
   const featured = reports[0];
 
   useEffect(() => {
+    if (!liveMode || user.id === 'session-loading') return;
+    try { getNativeBridge()?.onHomeScreenReady?.(); } catch { /* Older APKs do not need this bridge call. */ }
+  }, [liveMode, user.id]);
+
+  useEffect(() => {
     if (!sosOpen || emergency.active) return;
     started.current = false;
     setCountdown(3);

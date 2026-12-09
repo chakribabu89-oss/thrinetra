@@ -14,7 +14,7 @@ BUILD="${THRINETRA_NATIVE_BUILD:-$HOME/.cache/thrinetra-native-build}"
 KOTLIN_HOME="${KOTLIN_HOME:-$HOME/.cache/kotlin-compiler}"
 BT="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-35/android.jar"
-APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.17-debug.apk"
+APK_OUT="$PROJECT_ROOT/public/downloads/THRINETRA-0.2.18-debug.apk"
 API_URL="${THRINETRA_API_URL:-https://thrinetra.onrender.com/api}"
 KOTLINC="$KOTLIN_HOME/bin/kotlinc"
 KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
@@ -114,8 +114,8 @@ PY
   --min-sdk-version 26 \
   --target-sdk-version 35 \
   --auto-add-overlay \
-  --version-code 19 \
-  --version-name 0.2.17
+  --version-code 20 \
+  --version-name 0.2.18
 
 echo "[4/10] Compiling Java safety core and bundled Vosk/JNA APIs"
 find "$ROOT/src" "$BUILD/generated" -name '*.java' -print > "$BUILD/sources.txt"

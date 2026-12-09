@@ -53,6 +53,16 @@ public final class PermissionUtils {
         return manager != null && manager.areNotificationsEnabled();
     }
 
+    public static boolean canUseFullScreenIntent(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true;
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        return manager != null && manager.canUseFullScreenIntent();
+    }
+
+    public static Intent appSettings(Context context) {
+        return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName()));
+    }
+
     public static boolean isIgnoringBatteryOptimizations(Context context) {
         PowerManager manager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         return manager != null && manager.isIgnoringBatteryOptimizations(context.getPackageName());

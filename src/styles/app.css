@@ -252,6 +252,7 @@
 .call-avatar { width: 82px; height: 82px; font-size: 24px; margin-bottom: 15px; }
 .call-screen h3 { font-size: 22px; margin-bottom: 4px; }
 .call-screen > p { color: var(--muted); font-size: 10px; margin-bottom: 13px; }
+.call-screen .call-duration { margin: 10px 0 2px; color: var(--ink); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 .call-wave { height: 60px; display: flex; align-items: center; gap: 4px; margin: 18px 0; }
 .call-wave i { width: 3px; height: 8px; border-radius: 3px; background: var(--gold); opacity: .5; }
 .call-wave.active i { animation: wave 1s ease-in-out infinite alternate; }

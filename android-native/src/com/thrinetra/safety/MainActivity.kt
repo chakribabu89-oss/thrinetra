@@ -2,6 +2,7 @@ package com.thrinetra.safety
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -23,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,11 +38,13 @@ import org.json.JSONObject
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var nativeSos: Button
     private lateinit var connectionPanel: LinearLayout
     private lateinit var connectionOverlay: View
     private lateinit var connectionTitle: TextView
     private lateinit var connectionDetail: TextView
     private lateinit var retryButton: Button
+    private var homePermissionPromptShowing = false
     private var failedMainFrame = false
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
@@ -51,6 +55,8 @@ class MainActivity : Activity() {
     private val locationRequest = 210
     private val microphoneRequest = 211
     private val notificationRequest = 212
+    private val homePermissionRequest = 213
+    private val backgroundLocationRequest = 214
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,7 +75,7 @@ class MainActivity : Activity() {
         root.addView(webView)
         root.addView(createConnectionPanel())
 
-        val nativeSos = Button(this).apply {
+        nativeSos = Button(this).apply {
             text = "SOS"
             contentDescription = "Open native SOS and protection settings"
             setTextColor(Color.WHITE)
@@ -77,6 +83,7 @@ class MainActivity : Activity() {
             isAllCaps = true
             setBackgroundColor(Color.parseColor("#D92D4B"))
             elevation = 10f
+            visibility = View.GONE
             setOnClickListener {
                 startActivity(Intent(this@MainActivity, SafetyActivity::class.java))
             }
@@ -92,12 +99,6 @@ class MainActivity : Activity() {
 
         setContentView(root)
         configureWebView()
-        if (Build.VERSION.SDK_INT >= 33
-            && SafetyPreferences(this).getToken().isNotEmpty()
-            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest)
-        }
 
         if (savedInstanceState == null) {
             webView.loadUrl(websiteUrl)
@@ -422,8 +423,11 @@ class MainActivity : Activity() {
                 preferences.setContacts("")
             }
             if (cleanToken.isNotEmpty()) {
+                showNativeSos()
                 BackendQueue.flush(this@MainActivity)
                 safeSyncPushToken()
+            } else {
+                hideNativeSos()
             }
         }
 
@@ -453,6 +457,7 @@ class MainActivity : Activity() {
             preferences.setUserId("")
             preferences.setContacts("")
             preferences.setUsername("THRINETRA member")
+            hideNativeSos()
         }
 
         @JavascriptInterface
@@ -485,6 +490,128 @@ class MainActivity : Activity() {
                 startActivity(Intent(this@MainActivity, SafetyActivity::class.java))
             }
         }
+
+        @JavascriptInterface
+        fun onHomeScreenReady() {
+            runOnUiThread {
+                val preferences = SafetyPreferences(this@MainActivity)
+                if (preferences.getToken().isNotEmpty()) {
+                    nativeSos.visibility = View.VISIBLE
+                    maybeRequestHomePermissions()
+                }
+            }
+        }
+    }
+
+    private fun showNativeSos() {
+        runOnUiThread { nativeSos.visibility = View.VISIBLE }
+    }
+
+    private fun hideNativeSos() {
+        runOnUiThread { nativeSos.visibility = View.GONE }
+    }
+
+    private fun missingHomePermissions(): List<String> {
+        val permissions = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.SEND_SMS
+        )
+        if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        return permissions.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    }
+
+    private fun maybeRequestHomePermissions() {
+        val preferences = SafetyPreferences(this)
+        val userId = preferences.getUserId()
+        if (userId.isEmpty() || preferences.hasRequestedHomePermissions(userId) || homePermissionPromptShowing) return
+        val missing = missingHomePermissions()
+        if (missing.isEmpty()) {
+            preferences.setHomePermissionsRequested(userId)
+            maybeRequestBackgroundLocation()
+            return
+        }
+        homePermissionPromptShowing = true
+        AlertDialog.Builder(this)
+            .setTitle("Enable safety and call alerts?")
+            .setMessage(
+                "THRINETRA uses these permissions only for the features you choose:\n\n" +
+                    "• Microphone for the offline safety phrase and nearby calls.\n" +
+                    "• Location to attach your position to SOS.\n" +
+                    "• SMS to alert your trusted contacts without internet.\n" +
+                    "• Notifications for calls, administrator updates and the protection status.\n\n" +
+                    "You can review or revoke them later in Safety settings."
+            )
+            .setNegativeButton("Not now", null)
+            .setPositiveButton("Continue") { _, _ ->
+                preferences.setHomePermissionsRequested(userId)
+                val required = missing.filter {
+                it == Manifest.permission.RECORD_AUDIO
+                    || it == Manifest.permission.ACCESS_FINE_LOCATION
+                    || it == Manifest.permission.ACCESS_COARSE_LOCATION
+                    || it == Manifest.permission.SEND_SMS
+            }.toTypedArray()
+            if (required.isNotEmpty()) requestPermissions(required, homePermissionRequest)
+            if (Build.VERSION.SDK_INT >= 33 && missing.contains(Manifest.permission.POST_NOTIFICATIONS)) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest)
+            }
+            }
+            .setOnDismissListener { homePermissionPromptShowing = false }
+            .show()
+    }
+
+    private fun maybeRequestBackgroundLocation() {
+        if (Build.VERSION.SDK_INT < 29 || PermissionUtils.hasBackgroundLocation(this)) {
+            maybeShowAlertReadiness()
+            return
+        }
+        if (homePermissionPromptShowing) return
+        homePermissionPromptShowing = true
+        AlertDialog.Builder(this)
+            .setTitle("Allow location all the time")
+            .setMessage("Android asks for background location separately. Choose Allow all the time so SOS can include your location while the phone is locked.")
+            .setNegativeButton("Later", null)
+            .setPositiveButton("Continue") { _, _ ->
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), backgroundLocationRequest)
+            }
+            .setOnDismissListener { homePermissionPromptShowing = false }
+            .show()
+    }
+
+    private fun handleHomePermissionResult() {
+        val missing = PermissionUtils.missingRuntimePermissions(this)
+        if (missing.isNotEmpty() || !PermissionUtils.hasNotificationAccess(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Finish permission setup")
+                .setMessage("Some safety permissions are still blocked. Open THRINETRA app settings to enable microphone, location, SMS and notifications.")
+                .setPositiveButton("App settings") { _, _ -> openSettings(PermissionUtils.appSettings(this)) }
+                .setNegativeButton("Later", null)
+                .show()
+            return
+        }
+        maybeRequestBackgroundLocation()
+    }
+
+    private fun maybeShowAlertReadiness() {
+        val items = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 34 && !PermissionUtils.canUseFullScreenIntent(this)) {
+            items.add("Allow full-screen notifications so incoming calls can appear over the lock screen.")
+        }
+        if (!PermissionUtils.isIgnoringBatteryOptimizations(this)) {
+            items.add("Disable battery optimisation so Android does not delay SOS and call alerts.")
+        }
+        if (items.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Finish alert setup")
+            .setMessage(items.joinToString("\n\n") + "\n\nYou can change these later in Safety settings.")
+            .setPositiveButton("Open settings") { _, _ -> openSettings(PermissionUtils.appSettings(this)) }
+            .setNegativeButton("Later", null)
+            .show()
+    }
+
+    private fun openSettings(intent: Intent) {
+        try { startActivity(intent) } catch (_: RuntimeException) { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
     }
 
     private fun handleUrl(uri: Uri): Boolean {
@@ -526,6 +653,17 @@ class MainActivity : Activity() {
                 }
             }
             pendingMediaRequest = null
+        } else if (requestCode == notificationRequest) {
+            if (PermissionUtils.missingRuntimePermissions(this).isEmpty() && PermissionUtils.hasNotificationAccess(this)) {
+                maybeRequestBackgroundLocation()
+            }
+        } else if (requestCode == homePermissionRequest) {
+            handleHomePermissionResult()
+        } else if (requestCode == backgroundLocationRequest) {
+            if (!PermissionUtils.hasBackgroundLocation(this)) {
+                Toast.makeText(this, "Background location can be enabled later in app settings.", Toast.LENGTH_LONG).show()
+            }
+            maybeShowAlertReadiness()
         }
     }
 
