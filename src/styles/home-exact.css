@@ -218,10 +218,10 @@
 .home-sos-button::before {
   content: '';
   position: absolute;
-  inset: -14px;
-  border: 1.5px solid rgba(255, 92, 92, .42);
+  inset: -6px;
+  border: 1px solid rgba(255, 92, 92, .38);
   border-radius: 50%;
-  animation: home-sos-pulse 2.8s ease-out infinite;
+  animation: home-sos-pulse 3.2s ease-out infinite;
 }
 
 .home-sos-button::after {
@@ -253,7 +253,7 @@
 }
 .home-sos-button small { margin-top: 4px; font-size: 10.2px; line-height: 1; font-weight: 800; opacity: .96; }
 .home-sos-command {
-  margin-top: 8px;
+  margin-top: 11px;
   color: #ffd2d6;
   font-size: 11.2px;
   line-height: 1;
@@ -263,8 +263,8 @@
 }
 
 @keyframes home-sos-pulse {
-  0% { transform: scale(.92); opacity: .9; }
-  75%, 100% { transform: scale(1.18); opacity: 0; }
+  0% { transform: scale(.95); opacity: .78; }
+  75%, 100% { transform: scale(1.08); opacity: 0; }
 }
 
 /* Four quick actions */
@@ -311,12 +311,12 @@
 }
 
 .home-quick-action:nth-child(3) .home-quick-icon {
-  color: #ff7b87;
-  border-color: rgba(230, 57, 70, .25);
+  color: #ff3b30;
+  border-color: rgba(255, 59, 48, .34);
   background:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .12), transparent 44%),
-    linear-gradient(145deg, rgba(230, 57, 70, .24), rgba(230, 57, 70, .07));
-  filter: drop-shadow(0 0 5px rgba(230, 57, 70, .16));
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .14), transparent 44%),
+    linear-gradient(145deg, rgba(255, 59, 48, .28), rgba(255, 59, 48, .08));
+  filter: drop-shadow(0 0 6px rgba(255, 45, 45, .28));
 }
 
 .home-quick-action strong {
@@ -476,8 +476,8 @@
   margin-bottom: 6px;
   padding: 0 1px;
 }
-.home-redflag-heading > div { display: flex; align-items: center; gap: 7px; color: #d52f43; }
-.home-redflag-heading > div > svg { fill: currentColor; filter: drop-shadow(0 2px 3px rgba(197, 47, 67, .16)); }
+.home-redflag-heading > div { display: flex; align-items: center; gap: 7px; color: #ff2d2d; }
+.home-redflag-heading > div > svg { filter: drop-shadow(0 0 5px rgba(255, 45, 45, .3)); }
 .home-redflag-heading h2 {
   color: #571d29;
   font-size: 15px;

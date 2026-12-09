@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  Flag,
   Headphones,
   LocateFixed,
   MapPin,
@@ -25,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RedFlagIcon } from '../components/RedFlagIcon';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { useNativeVoiceStatus } from '../useNativeVoiceStatus';
@@ -38,9 +38,18 @@ function RedFlagPortrait() {
   );
 }
 
+const wavePrimary = 'M-4 5 C72 38 318 38 394 5';
+const waveSecondary = 'M-4 5 C72 29 318 29 394 5';
+const waveFinePrimary = 'M-4 10 C72 43 318 43 394 10';
+const waveFineSecondary = 'M-4 10 C72 35 318 35 394 10';
+
 export default function Home() {
   const { contacts, reports, settings, startSOS, cancelSOS, emergency, showToast, liveMode } = useApp();
   const nativeVoice = useNativeVoiceStatus();
+  const reduceMotion = useReducedMotion();
+  const waveTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 6.5, repeat: Infinity, ease: 'easeInOut' as const };
   const nativeMode = Boolean(getNativeBridge());
   const voiceActive = nativeVoice.isNative ? nativeVoice.listening : settings.voiceTrigger;
   const voiceLabel = nativeVoice.isNative ? nativeVoice.command : 'Help Help Help';
@@ -80,16 +89,37 @@ export default function Home() {
       <section className="home-hero-banner" aria-label="THRINETRA — Stay Safe, Alert, Empowered">
         <img src="/assets/thrinetra-home-header.png" alt="CISF women officer, trinetra eye emblem and THRINETRA banner" />
         <div className="home-wave-divider" aria-hidden="true">
-          <svg viewBox="0 0 390 44" preserveAspectRatio="none">
+          <motion.svg viewBox="0 0 390 44" preserveAspectRatio="none">
             <defs>
               <filter id="homeWaveGlow" x="-20%" y="-120%" width="140%" height="340%">
                 <feGaussianBlur stdDeviation="3.2" />
               </filter>
             </defs>
-            <path className="home-wave-glow" d="M-4 5 C72 38 318 38 394 5" />
-            <path className="home-wave-line" d="M-4 5 C72 38 318 38 394 5" />
-            <path className="home-wave-fine" d="M-4 10 C72 43 318 43 394 10" />
-          </svg>
+            <motion.path
+              className="home-wave-glow"
+              vectorEffect="non-scaling-stroke"
+              initial={{ d: wavePrimary }}
+              d={wavePrimary}
+              animate={reduceMotion ? { d: wavePrimary } : { d: [wavePrimary, waveSecondary, wavePrimary] }}
+              transition={waveTransition}
+            />
+            <motion.path
+              className="home-wave-line"
+              vectorEffect="non-scaling-stroke"
+              initial={{ d: wavePrimary }}
+              d={wavePrimary}
+              animate={reduceMotion ? { d: wavePrimary } : { d: [wavePrimary, waveSecondary, wavePrimary] }}
+              transition={waveTransition}
+            />
+            <motion.path
+              className="home-wave-fine"
+              vectorEffect="non-scaling-stroke"
+              initial={{ d: waveFinePrimary }}
+              d={waveFinePrimary}
+              animate={reduceMotion ? { d: waveFinePrimary } : { d: [waveFinePrimary, waveFineSecondary, waveFinePrimary] }}
+              transition={reduceMotion ? { duration: 0 } : { ...waveTransition, duration: 7.4, delay: 0.35 }}
+            />
+          </motion.svg>
         </div>
       </section>
 
@@ -130,7 +160,7 @@ export default function Home() {
           <ArrowRight size={13} />
         </Link>
         <Link to="/app/reports" className="home-quick-action">
-          <span className="home-quick-icon"><Flag size={23} fill="currentColor" /></span>
+          <span className="home-quick-icon"><RedFlagIcon size={25} /></span>
           <strong>Red Flag<br />Report</strong>
           <small>(Misbehavior)</small>
           <ArrowRight size={13} />
@@ -169,7 +199,7 @@ export default function Home() {
       {featured && (
         <section className="home-redflag-section">
           <div className="home-redflag-heading">
-            <div><Flag size={19} fill="currentColor" /><h2>Red Flag Board</h2></div>
+            <div><RedFlagIcon size={22} /><h2>Red Flag Board</h2></div>
             <Link to="/app/reports">View All <ArrowRight size={13} /></Link>
           </div>
           <Link to="/app/reports" className="home-redflag-card">
