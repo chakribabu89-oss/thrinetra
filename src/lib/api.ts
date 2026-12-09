@@ -203,6 +203,13 @@ export interface ApiActivationKey {
 export interface ApiPushStatus {
   activeDevices: number;
   pushConfigured: boolean;
+  devices?: Array<{
+    id: string;
+    platform: 'ANDROID' | 'WEB';
+    createdAt: string;
+    lastSeenAt: string | null;
+    user: { id: string; username: string; status: string };
+  }>;
 }
 
 export interface ApiBroadcastResult {

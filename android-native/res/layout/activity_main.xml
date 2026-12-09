@@ -11,7 +11,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/card_background" android:gravity="center_vertical" android:orientation="horizontal" android:padding="16dp">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/status_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_inactive" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
-            <TextView android:id="@+id/status_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Enable permissions and start the listener" android:textColor="#93A5BE" android:textSize="11sp" />
+            <TextView android:id="@+id/status_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Switch Protection on to set up all permissions" android:textColor="#93A5BE" android:textSize="11sp" />
         </LinearLayout>
         <Switch android:id="@+id/protection_switch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" />
     </LinearLayout>
@@ -37,14 +37,15 @@
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
         <TextView style="@style/SectionTitle" android:text="Device permissions" />
-        <TextView style="@style/SectionSubtitle" android:text="Android grants sensitive permissions at runtime, not during installation." />
+        <TextView style="@style/SectionSubtitle" android:text="The Protection toggle requests and checks every required permission. No separate permission button is needed." />
         <TextView android:id="@+id/permission_mic" style="@style/PermissionText" android:text="Microphone — required" />
         <TextView android:id="@+id/permission_location" style="@style/PermissionText" android:text="Precise location — required" />
         <TextView android:id="@+id/permission_background" style="@style/PermissionText" android:text="Background location — required" />
         <TextView android:id="@+id/permission_sms" style="@style/PermissionText" android:text="SMS — required for offline alerts" />
-        <TextView android:id="@+id/permission_notifications" style="@style/PermissionText" android:text="Notifications — required" />
-        <Button android:id="@+id/grant_button" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="@drawable/button_gold_background" android:text="Grant required permissions" android:textColor="#071A33" android:textSize="13sp" android:textStyle="bold" />
-        <Button android:id="@+id/background_location_button" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="6dp" android:background="@drawable/button_blue_background" android:text="Allow location all the time" android:textColor="#FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/permission_notifications" style="@style/PermissionText" android:text="Notifications — required for calls and admin alerts" />
+        <TextView android:id="@+id/permission_full_screen" style="@style/PermissionText" android:text="Full-screen call alerts — recommended" />
+        <TextView android:id="@+id/push_status" style="@style/PermissionText" android:layout_marginTop="8dp" android:text="Push token — NOT REGISTERED" />
+        <Button android:id="@+id/test_notification_button" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/button_blue_background" android:text="Test notification on this phone" android:textColor="#FFFFFF" android:textSize="12sp" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_background" android:orientation="vertical" android:padding="16dp">
         <TextView style="@style/SectionTitle" android:text="Keep protection running" />

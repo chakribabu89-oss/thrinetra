@@ -209,7 +209,7 @@ public final class IncomingCallAlarm {
         return builder.build();
     }
 
-    private static void createChannel(Context context) {
+    public static void createChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;

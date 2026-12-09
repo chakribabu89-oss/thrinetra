@@ -7,7 +7,6 @@ import { useApp } from '../context/AppContext';
 import { useCall } from '../context/CallContext';
 import { api, ApiError, type ApiNearbyMember, type ApiStationMatch } from '../lib/api';
 import { getStoredAccessToken } from '../lib/session';
-import { getNativeBridge } from '../native';
 
 type LocationStatus = 'idle' | 'locating' | 'ready' | 'denied' | 'error';
 
@@ -142,7 +141,7 @@ export default function Nearby() {
       if (!active) return;
       if (cause.code === 1) {
         setStatus('denied');
-        setError('Location permission is off. Enable it for THRINETRA in Android or browser settings, then turn availability on again.');
+        setError('Location permission is off. In the Android app, open SOS → Protection and switch it on; on web, enable location in browser settings. Then turn availability on again.');
         setSharing(false);
         updateSettings({ nearbyVisibility: false, locationSharing: false });
         if (token) void api.clearNearbyLocation(token).catch(() => undefined);
@@ -206,7 +205,6 @@ export default function Nearby() {
       return;
     }
     if (checked) {
-      try { getNativeBridge()?.ensureCallNotificationPermission?.(); } catch { /* Browser or older APK: notification permission is handled by the platform. */ }
       setSharing(true);
       updateSettings({ nearbyVisibility: true, locationSharing: true });
       setRefreshKey((value) => value + 1);

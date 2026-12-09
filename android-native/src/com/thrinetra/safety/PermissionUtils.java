@@ -16,6 +16,30 @@ import java.util.List;
 public final class PermissionUtils {
     private PermissionUtils() {}
 
+    public static List<String> requiredRuntimePermissions(Context context) {
+        List<String> permissions = new ArrayList<>();
+        permissions.add(Manifest.permission.RECORD_AUDIO);
+        permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        permissions.add(Manifest.permission.SEND_SMS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        return permissions;
+    }
+
+    public static List<String> missingRuntimePermissionHandles(Context context) {
+        List<String> missing = new ArrayList<>();
+        for (String permission : requiredRuntimePermissions(context)) {
+            if (check(context, permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+        }
+        return missing;
+    }
+
+    public static boolean hasRequiredRuntimePermissions(Context context) {
+        return missingRuntimePermissionHandles(context).isEmpty() && hasNotificationAccess(context);
+    }
+
     public static List<String> missingRuntimePermissions(Context context) {
         List<String> missing = new ArrayList<>();
         if (check(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -61,6 +85,14 @@ public final class PermissionUtils {
 
     public static Intent appSettings(Context context) {
         return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName()));
+    }
+
+    public static Intent fullScreenIntentSettings(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + context.getPackageName()));
+        }
+        return appSettings(context);
     }
 
     public static boolean isIgnoringBatteryOptimizations(Context context) {

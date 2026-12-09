@@ -29,7 +29,7 @@ const io = new Server(httpServer, clientOrigin ? { cors: { origin: clientOrigin,
 
 app.set('io', io);
 
-type CallAck = (response: { ok: boolean; error?: string }) => void;
+type CallAck = (response: { ok: boolean; error?: string; pushConfigured?: boolean; pushSent?: number }) => void;
 type CallSignal = {
   description?: { type: string; sdp?: string };
   candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
@@ -213,17 +213,16 @@ function registerCallHandlers(socket: Socket) {
         caller: { id: auth.sub, username: callerName },
         offer: normalizedOffer,
       });
-      void sendIncomingCallPush({
+      const pushResult = await sendIncomingCallPush({
         calleeId: toUserId,
         callId,
         callerId: auth.sub,
         callerName,
-      }).then((result) => {
-        if (result.sent === 0) {
-          console.warn('[calls] Incoming call push reached no active device tokens', { callId, configured: result.configured });
-        }
-      }).catch(() => undefined);
-      ack?.({ ok: true });
+      }).catch(() => ({ configured: false, sent: 0 }));
+      if (pushResult.sent === 0) {
+        console.warn('[calls] Incoming call push reached no active device tokens', { callId, configured: pushResult.configured });
+      }
+      ack?.({ ok: true, pushConfigured: pushResult.configured, pushSent: pushResult.sent });
     } catch (cause) {
       ack?.({ ok: false, error: cause instanceof Error ? cause.message : 'Could not start the call.' });
     }

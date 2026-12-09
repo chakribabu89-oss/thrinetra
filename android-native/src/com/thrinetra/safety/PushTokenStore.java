@@ -27,12 +27,17 @@ public final class PushTokenStore {
         SafetyPreferences preferences = new SafetyPreferences(context);
         final String authToken = preferences.getToken();
         final String userId = preferences.getUserId();
-        if (authToken.isEmpty() || userId.isEmpty()) return;
+        if (authToken.isEmpty() || userId.isEmpty()) {
+            preferences.setPushTokenStatus(false, "Sign in to register call and admin alerts");
+            return;
+        }
         try {
             Task<String> task = FirebaseMessaging.getInstance().getToken();
             task.addOnCompleteListener(result -> {
                 if (result.isSuccessful() && result.getResult() != null) {
                     register(context, authToken, userId, result.getResult());
+                } else {
+                    preferences.setPushTokenStatus(false, "Firebase did not return a device token");
                 }
             });
         } catch (Throwable ignored) {
@@ -51,7 +56,11 @@ public final class PushTokenStore {
                 body.put("token", pushToken);
                 body.put("platform", "ANDROID");
                 request(appContext, authToken, "POST", "/devices/push-token", body.toString());
+                new SafetyPreferences(appContext).setPushTokenStatus(true, "Registered for call and admin alerts");
             } catch (Exception error) {
+                String message = error instanceof java.io.IOException && error.getMessage() != null
+                        ? error.getMessage() : "Could not reach the push server";
+                new SafetyPreferences(appContext).setPushTokenStatus(false, message + " · retries on app open");
                 Log.w(TAG, "Could not register push token; it will retry on next app open", error);
             }
         });
@@ -86,7 +95,9 @@ public final class PushTokenStore {
                 body.put("token", pushToken);
                 body.put("platform", "ANDROID");
                 request(appContext, authToken, "DELETE", "/devices/push-token", body.toString());
+                new SafetyPreferences(appContext).setPushTokenStatus(false, "Signed out · push alerts stopped");
             } catch (Exception error) {
+                new SafetyPreferences(appContext).setPushTokenStatus(false, "Could not confirm sign-out with the push server");
                 Log.w(TAG, "Could not unregister push token", error);
             }
         });

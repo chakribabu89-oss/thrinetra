@@ -64,7 +64,7 @@ function microphoneErrorMessage(cause: unknown) {
   const name = cause instanceof Error ? cause.name : '';
   let message = 'The microphone could not be started.';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-    message = 'Microphone access is blocked for THRINETRA. Enable website/app microphone permission and retry.';
+    message = 'Microphone access is blocked. In the Android app, open SOS → Protection and switch it on; on web, enable microphone access in browser settings. Then retry.';
   } else if (name === 'NotReadableError' || name === 'TrackStartError') {
     message = 'The microphone is busy. Offline voice protection is paused during calls; close other microphone apps and retry.';
   } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
@@ -291,10 +291,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
         callId,
         toUserId: peer.id,
         offer: { type: offer.type, sdp: offer.sdp },
-      }, (response: { ok: boolean; error?: string }) => {
+      }, (response: { ok: boolean; error?: string; pushSent?: number }) => {
         if (!response.ok) {
           showToast(response.error ?? 'Could not start the call.');
           endCall('failed');
+        } else if (response.pushSent === 0) {
+          showToast('Call started, but no closed-app push was sent: the recipient needs the Android app logged in. They can still answer if their app is open.');
         }
       });
     } catch (cause) {

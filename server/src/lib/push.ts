@@ -116,16 +116,12 @@ export async function sendBroadcastPush(input: { title: string; body: string }) 
     const batch = devices.slice(offset, offset + batchSize);
     const response = await messaging.sendEachForMulticast({
       tokens: batch.map((device) => device.token),
-      notification: { title: input.title, body: input.body },
+      // Data-only keeps one code path for foreground/background delivery and
+      // lets the app create/update its notification channel before posting.
       data: { type: 'admin_broadcast', title: input.title, body: input.body },
       android: {
         priority: 'high',
-        notification: {
-          icon: 'ic_notification',
-          channelId: 'thrinetra_updates_v1',
-          sound: 'default',
-          defaultVibrateTimings: true,
-        },
+        ttl: 60 * 60 * 1000,
       },
     });
     response.responses.forEach((item, index) => {

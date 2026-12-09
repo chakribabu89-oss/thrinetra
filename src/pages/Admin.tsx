@@ -43,6 +43,7 @@ import {
   type ApiAuditLog,
   type ApiBroadcastResult,
   type ApiOfficer,
+  type ApiPushStatus,
   type ApiSosEvent,
   type OfficerInput,
 } from '../lib/api';
@@ -86,7 +87,7 @@ export default function Admin() {
   const [officers, setOfficers] = useState<ApiOfficer[]>([]);
   const [sosEvents, setSosEvents] = useState<ApiSosEvent[]>([]);
   const [logs, setLogs] = useState<ApiAuditLog[]>([]);
-  const [pushStatus, setPushStatus] = useState({ activeDevices: 0, pushConfigured: false });
+  const [pushStatus, setPushStatus] = useState<ApiPushStatus>({ activeDevices: 0, pushConfigured: false, devices: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [live, setLive] = useState(false);
@@ -407,9 +408,9 @@ export default function Admin() {
             <form className="admin-broadcast-form" onSubmit={sendBroadcast}>
               <label className="field"><span>Notification title</span><div className="input-wrap"><Bell size={16} /><input value={pushTitle} onChange={(event) => setPushTitle(event.target.value)} maxLength={80} placeholder="e.g. Important safety update" required /></div></label>
               <label className="field"><span>Notification description</span><textarea value={pushBody} onChange={(event) => setPushBody(event.target.value)} maxLength={240} rows={4} placeholder="Write the message every member should see." required /></label>
-              <div className="admin-audience"><Smartphone size={17} /><span><strong>{pushStatus.activeDevices}</strong> active installed app{pushStatus.activeDevices === 1 ? '' : 's'} will be targeted.</span></div>
+              <div className="admin-audience"><Smartphone size={17} /><span><strong>{pushStatus.activeDevices}</strong> active installed app{pushStatus.activeDevices === 1 ? '' : 's'} will be targeted.{pushStatus.devices?.length ? <small>Registered for: {pushStatus.devices.map((device) => device.user.username).join(', ')}</small> : <small>No member currently has an active Android push token.</small>}</span></div>
               {pushError && <div className="form-error" role="alert">{pushError}</div>}
-              {pushResult && <div className={`admin-broadcast-result ${pushResult.failed ? 'has-failures' : ''}`}><CheckCircle2 size={17} /><span>Delivered to <strong>{pushResult.sent}</strong> of {pushResult.total} device{pushResult.total === 1 ? '' : 's'}.{pushResult.failed > 0 ? ` ${pushResult.failed} failed or inactive.` : ''}</span></div>}
+              {pushResult && <div className={`admin-broadcast-result ${pushResult.failed ? 'has-failures' : ''}`}><CheckCircle2 size={17} /><span>Firebase accepted <strong>{pushResult.sent}</strong> of {pushResult.total} device{pushResult.total === 1 ? '' : 's'}.{pushResult.failed > 0 ? ` ${pushResult.failed} failed or inactive.` : ''} Acceptance does not prove the phone displayed it.</span></div>}
               <button className="button button-primary button-full" type="submit" disabled={busyId === 'broadcast' || !pushStatus.pushConfigured || pushStatus.activeDevices === 0}>{busyId === 'broadcast' ? <LoaderCircle size={17} className="spin" /> : <Send size={17} />}{busyId === 'broadcast' ? 'Sending…' : 'Send to all installed apps'}</button>
             </form>
             <div className="push-preview-wrap"><small>Notification preview</small><div className="push-preview"><span className="push-app-icon"><img src="/assets/thrinetra-icon.png" alt="THRINETRA" /></span><div><strong>{pushTitle.trim() || 'THRINETRA update'}</strong><p>{pushBody.trim() || 'Your official notification description will appear here.'}</p><small>THRINETRA · now</small></div></div><p className="push-preview-note">The THRINETRA icon, title and description are shown on the recipient’s device. Delivery still depends on notification permission, Google Play services and OEM battery settings.</p></div>

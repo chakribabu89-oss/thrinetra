@@ -50,16 +50,12 @@ public final class IncomingCallService extends Service {
         String payload = intent.getStringExtra(EXTRA_PAYLOAD);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    startForeground(IncomingCallAlarm.NOTIFICATION_ID,
-                            IncomingCallAlarm.buildNotification(this, callId, callerName),
-                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-                } catch (RuntimeException microphoneError) {
-                    // Ringing must still work if microphone permission is absent.
-                    startForeground(IncomingCallAlarm.NOTIFICATION_ID,
-                            IncomingCallAlarm.buildNotification(this, callId, callerName),
-                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                }
+                // Ringing uses MediaPlayer, not the microphone. Using the media
+                // playback type avoids Android 14+ background microphone-service
+                // restrictions when a high-priority FCM message wakes the app.
+                startForeground(IncomingCallAlarm.NOTIFICATION_ID,
+                        IncomingCallAlarm.buildNotification(this, callId, callerName),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             } else {
                 startForeground(IncomingCallAlarm.NOTIFICATION_ID,
                         IncomingCallAlarm.buildNotification(this, callId, callerName));

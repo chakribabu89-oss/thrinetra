@@ -6,6 +6,15 @@ import { requireAuth } from '../src/middleware/auth';
 
 export const devicesRouter = Router();
 
+devicesRouter.get('/push-status', requireAuth, asyncHandler(async (req, res) => {
+  const devices = await prisma.deviceToken.findMany({
+    where: { userId: req.user!.id, active: true },
+    select: { id: true, platform: true, createdAt: true, lastSeenAt: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json({ activeDevices: devices.length, devices });
+}));
+
 const tokenSchema = z.object({
   token: z.string().trim().min(20).max(4096),
   platform: z.enum(['ANDROID', 'WEB']).default('ANDROID'),

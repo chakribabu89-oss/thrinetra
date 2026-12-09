@@ -170,6 +170,7 @@
 .admin-audience { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: rgba(255,255,255,.02); font-size: 9px; }
 .admin-audience svg { color: var(--gold); }
 .admin-audience strong { color: var(--ink); }
+.admin-audience small { display: block; margin-top: 3px; color: var(--muted-2); font-size: 8px; line-height: 1.4; }
 .admin-broadcast-result { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid rgba(34,197,94,.22); border-radius: 10px; color: #7ee2a8; background: rgba(34,197,94,.07); font-size: 10px; line-height: 1.5; }
 .admin-broadcast-result.has-failures { color: #ffd28a; border-color: rgba(212,175,55,.25); background: rgba(212,175,55,.07); }
 .push-preview-wrap { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.02); }

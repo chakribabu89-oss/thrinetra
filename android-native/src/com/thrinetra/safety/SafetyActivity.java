@@ -39,7 +39,12 @@ public class SafetyActivity extends Activity {
     private Switch protectionSwitch;
     private TextView statusTitle;
     private TextView statusSubtitle;
+    private TextView pushStatus;
     private boolean updatingSwitch;
+    private boolean permissionSetupInProgress;
+    private boolean waitingForSettings;
+    private boolean fullScreenPromptShown;
+    private boolean batteryPromptShown;
     private long enableRequestedAt;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final Runnable refreshRunnable = new Runnable() {
@@ -68,6 +73,7 @@ public class SafetyActivity extends Activity {
         protectionSwitch = findViewById(R.id.protection_switch);
         statusTitle = findViewById(R.id.status_title);
         statusSubtitle = findViewById(R.id.status_subtitle);
+        pushStatus = findViewById(R.id.push_status);
 
         commandInput.setText(preferences.getCommand());
         contactsInput.setText(preferences.getContacts());
@@ -82,12 +88,18 @@ public class SafetyActivity extends Activity {
                 updatingSwitch = false;
                 return;
             }
-            if (checked) enableProtection();
+            if (checked) beginProtectionSetup();
             else disableProtection();
         });
         findViewById(R.id.sos_button).setOnClickListener(v -> launchAlarm("manual"));
-        findViewById(R.id.grant_button).setOnClickListener(v -> showConsentAndRequestPermissions());
-        findViewById(R.id.background_location_button).setOnClickListener(v -> requestBackgroundLocation());
+        findViewById(R.id.test_notification_button).setOnClickListener(v -> {
+            if (!PermissionUtils.hasNotificationAccess(this)) {
+                Toast.makeText(this, "Allow Notifications with the Protection toggle first.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            UpdateNotification.show(this, "THRINETRA alert test", "Notifications are working on this phone.");
+            Toast.makeText(this, "Test notification posted.", Toast.LENGTH_SHORT).show();
+        });
         findViewById(R.id.battery_button).setOnClickListener(v -> openBatterySettings());
         findViewById(R.id.app_settings_button).setOnClickListener(v -> openAppSettings());
         findViewById(R.id.widget_button).setOnClickListener(v -> requestPinWidget());
@@ -133,35 +145,41 @@ public class SafetyActivity extends Activity {
         return true;
     }
 
+    private void beginProtectionSetup() {
+        if (!saveSettings()) {
+            resetProtectionToggle();
+            return;
+        }
+        permissionSetupInProgress = true;
+        waitingForSettings = false;
+        fullScreenPromptShown = false;
+        batteryPromptShown = false;
+        if (!PermissionUtils.hasRequiredRuntimePermissions(this)) {
+            showConsentAndRequestPermissions();
+        } else {
+            maybeRequestBackgroundLocation();
+        }
+    }
+
     private void showConsentAndRequestPermissions() {
         new AlertDialog.Builder(this)
                 .setTitle("Enable THRINETRA protection?")
-                .setMessage("Microphone: the bundled Vosk engine listens continuously on this device while protection is enabled. "
-                        + "It works offline and does not save or upload audio.\n\n"
-                        + "Precise location: includes a Maps link when SOS is triggered.\n\n"
-                        + "SMS: sends your SOS to your trusted contacts without internet.\n\n"
-                        + "Notifications: shows the required ongoing protection status.\n\n"
-                        + "Continuous recognition uses battery. Disable battery optimisation and enable Auto-start where your phone requires it. "
-                        + "You can stop listening at any time. Android, force-stop, reboot and manufacturer restrictions can still interrupt protection.")
-                .setNegativeButton("Not now", null)
+                .setMessage("The Protection toggle will request every permission needed for SOS, calls and administrator alerts:\n\n"
+                        + "Microphone: offline voice protection and nearby calls.\n\n"
+                        + "Location: SOS position, including background location for locked-phone use.\n\n"
+                        + "SMS: alerts your trusted contacts without internet.\n\n"
+                        + "Notifications: incoming calls, administrator updates and the ongoing protection status.\n\n"
+                        + "Continuous recognition uses battery. You can stop listening at any time. Android, force-stop, reboot and manufacturer restrictions can still interrupt protection.")
+                .setNegativeButton("Not now", (dialog, which) -> resetProtectionToggle())
                 .setPositiveButton("I CONSENT", (dialog, which) -> requestRuntimePermissions())
+                .setOnCancelListener(dialog -> resetProtectionToggle())
                 .show();
     }
 
     private void requestRuntimePermissions() {
-        List<String> permissions = new ArrayList<>();
-        permissions.add(Manifest.permission.RECORD_AUDIO);
-        permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
-        permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-        permissions.add(Manifest.permission.SEND_SMS);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) permissions.add(Manifest.permission.FOREGROUND_SERVICE_MICROPHONE);
-        List<String> missing = new ArrayList<>();
-        for (String permission : permissions) {
-            if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
-        }
+        List<String> missing = PermissionUtils.missingRuntimePermissionHandles(this);
         if (missing.isEmpty()) {
-            enableProtection();
+            maybeRequestBackgroundLocation();
         } else {
             requestPermissions(missing.toArray(new String[0]), PERMISSION_REQUEST);
         }
@@ -170,17 +188,25 @@ public class SafetyActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == PERMISSION_REQUEST) {
-            List<String> denied = PermissionUtils.missingRuntimePermissions(this);
-            if (!denied.isEmpty() || !PermissionUtils.hasNotificationAccess(this)) {
-                showDeniedDialog(denied);
-            } else if (!PermissionUtils.hasBackgroundLocation(this)) {
+            if (PermissionUtils.hasRequiredRuntimePermissions(this)) {
+                maybeRequestBackgroundLocation();
+            } else {
+                showDeniedDialog(PermissionUtils.missingRuntimePermissions(this));
+            }
+        } else if (requestCode == BACKGROUND_LOCATION_REQUEST) {
+            if (PermissionUtils.hasBackgroundLocation(this)) {
+                maybeFinishPermissionSetup();
+            } else {
                 new AlertDialog.Builder(this)
                         .setTitle("Allow location all the time")
-                        .setMessage("Android requires this separately for background location. Choose Allow all the time so SOS can attach your location while the phone is locked.")
-                        .setPositiveButton("Continue", (dialog, which) -> requestBackgroundLocation())
-                        .setNegativeButton("Later", null).show();
-            } else {
-                enableProtection();
+                        .setMessage("Android requires background location separately. Choose Allow all the time in app settings so SOS can include your position while the phone is locked.")
+                        .setPositiveButton("App settings", (dialog, which) -> {
+                            waitingForSettings = true;
+                            openAppSettings();
+                        })
+                        .setNegativeButton("Cancel", (dialog, which) -> resetProtectionToggle())
+                        .setOnCancelListener(dialog -> resetProtectionToggle())
+                        .show();
             }
         }
         refreshUi();
@@ -189,44 +215,101 @@ public class SafetyActivity extends Activity {
     private void showDeniedDialog(List<String> denied) {
         if (denied.isEmpty()) denied.add("Notifications");
         new AlertDialog.Builder(this)
-                .setTitle("Some permissions are missing")
+                .setTitle("Finish permission setup")
                 .setMessage(TextUtils.join("\n\n", denied)
-                        + "\n\nOpen app settings and enable them. THRINETRA cannot safely activate voice protection without microphone, location and notification permissions.")
-                .setPositiveButton("App settings", (dialog, which) -> openAppSettings())
-                .setNegativeButton("Close", null).show();
+                        + "\n\nOpen app settings and enable every required permission, then return and switch Protection on again.")
+                .setPositiveButton("App settings", (dialog, which) -> {
+                    waitingForSettings = true;
+                    openAppSettings();
+                })
+                .setNegativeButton("Close", (dialog, which) -> resetProtectionToggle())
+                .setOnCancelListener(dialog -> resetProtectionToggle())
+                .show();
     }
 
     private void requestBackgroundLocation() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            Toast.makeText(this, "Background location is not required on this Android version.", Toast.LENGTH_SHORT).show();
-        } else if (!PermissionUtils.hasBackgroundLocation(this)) {
-            requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, BACKGROUND_LOCATION_REQUEST);
-        } else {
-            Toast.makeText(this, "Background location is already allowed.", Toast.LENGTH_SHORT).show();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || PermissionUtils.hasBackgroundLocation(this)) {
+            maybeFinishPermissionSetup();
+            return;
         }
+        requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, BACKGROUND_LOCATION_REQUEST);
+    }
+
+    private void maybeRequestBackgroundLocation() {
+        if (PermissionUtils.hasRequiredRuntimePermissions(this)) requestBackgroundLocation();
+        else showDeniedDialog(PermissionUtils.missingRuntimePermissions(this));
+    }
+
+    private void maybeFinishPermissionSetup() {
+        if (!PermissionUtils.hasRequiredRuntimePermissions(this)) {
+            showDeniedDialog(PermissionUtils.missingRuntimePermissions(this));
+            return;
+        }
+        if (!PermissionUtils.hasBackgroundLocation(this)) {
+            requestBackgroundLocation();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                && !PermissionUtils.canUseFullScreenIntent(this) && !fullScreenPromptShown) {
+            fullScreenPromptShown = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("Allow full-screen call alerts")
+                    .setMessage("Allow full-screen notifications so incoming calls can appear over the lock screen. Normal notifications still work if this special access is denied.")
+                    .setPositiveButton("Open settings", (dialog, which) -> {
+                        waitingForSettings = true;
+                        try { startActivity(PermissionUtils.fullScreenIntentSettings(this)); }
+                        catch (RuntimeException ignored) { openAppSettings(); }
+                    })
+                    .setNegativeButton("Continue anyway", (dialog, which) -> enableProtection())
+                    .setOnCancelListener(dialog -> resetProtectionToggle())
+                    .show();
+            return;
+        }
+        if (!PermissionUtils.isIgnoringBatteryOptimizations(this) && !batteryPromptShown) {
+            batteryPromptShown = true;
+            new AlertDialog.Builder(this)
+                    .setTitle("Keep protection running")
+                    .setMessage("Disable battery optimisation so Android does not delay call alerts or stop the listener. Some phones also require Auto-start in their settings.")
+                    .setPositiveButton("Battery settings", (dialog, which) -> {
+                        waitingForSettings = true;
+                        openBatterySettings();
+                    })
+                    .setNegativeButton("Continue", (dialog, which) -> enableProtection())
+                    .setOnCancelListener(dialog -> resetProtectionToggle())
+                    .show();
+            return;
+        }
+        enableProtection();
+    }
+
+    private void resetProtectionToggle() {
+        permissionSetupInProgress = false;
+        waitingForSettings = false;
+        updatingSwitch = true;
+        protectionSwitch.setChecked(false);
+        updatingSwitch = false;
+        refreshUi();
     }
 
     private void enableProtection() {
-        List<String> missing = PermissionUtils.missingRuntimePermissions(this);
-        if (!missing.isEmpty() || !PermissionUtils.hasNotificationAccess(this)) {
-            protectionSwitch.setChecked(false);
-            showConsentAndRequestPermissions();
+        permissionSetupInProgress = false;
+        waitingForSettings = false;
+        if (!PermissionUtils.hasRequiredRuntimePermissions(this) || !PermissionUtils.hasBackgroundLocation(this)) {
+            showDeniedDialog(PermissionUtils.missingRuntimePermissions(this));
+            resetProtectionToggle();
             return;
         }
         try {
+            NotificationHelper.createChannels(this);
+            UpdateNotification.ensureChannel(this);
+            PushTokenStore.syncToken(this);
             enableRequestedAt = SystemClock.elapsedRealtime();
             startForegroundService(new Intent(this, SafetyListenerService.class));
             preferences.setProtectionActive(true);
             protectionSwitch.setChecked(true);
             scheduleRetry();
             ThrinetraWidgetProvider.refresh(this);
-            if (!PermissionUtils.isIgnoringBatteryOptimizations(this)) {
-                new AlertDialog.Builder(this)
-                        .setTitle("Keep protection running")
-                        .setMessage("Disable battery optimisation so Android does not stop the listener. Also enable Auto-start in your phone's settings if available.")
-                        .setPositiveButton("Battery settings", (dialog, which) -> openBatterySettings())
-                        .setNegativeButton("Later", null).show();
-            }
+            Toast.makeText(this, "Protection on · call and admin alerts enabled", Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) {
             preferences.setProtectionActive(false);
             protectionSwitch.setChecked(false);
@@ -274,7 +357,7 @@ public class SafetyActivity extends Activity {
 
         statusTitle.setText(active ? "Protection active" : "Protection paused");
         if (!active) {
-            statusSubtitle.setText("Grant permissions, then switch protection on");
+            statusSubtitle.setText("Switch Protection on to grant all required permissions");
         } else {
             String state = SafetyListenerService.getEngineState();
             String engine;
@@ -289,6 +372,13 @@ public class SafetyActivity extends Activity {
         setPermissionStatus(R.id.permission_background, "Location all the time", backgroundLocation);
         setPermissionStatus(R.id.permission_sms, "SMS alerts", sms);
         setPermissionStatus(R.id.permission_notifications, "Notifications", notifications);
+        setPermissionStatus(R.id.permission_full_screen, "Full-screen call alerts", PermissionUtils.canUseFullScreenIntent(this));
+        boolean pushRegistered = preferences.isPushTokenRegistered();
+        String pushDetail = notifications
+                ? (pushRegistered ? "Registered with server" : preferences.getPushTokenStatus())
+                : "Blocked until Notifications are allowed";
+        pushStatus.setText("Push token — " + (pushRegistered ? "REGISTERED" : "NOT REGISTERED") + "\n" + pushDetail);
+        pushStatus.setTextColor(android.graphics.Color.parseColor(notifications && pushRegistered ? "#79D9A5" : "#FF9AA3"));
     }
 
     private void setPermissionStatus(int viewId, String label, boolean granted) {
@@ -342,6 +432,15 @@ public class SafetyActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (waitingForSettings && permissionSetupInProgress) {
+            waitingForSettings = false;
+            if (!PermissionUtils.hasRequiredRuntimePermissions(this) || !PermissionUtils.hasBackgroundLocation(this)) {
+                resetProtectionToggle();
+                Toast.makeText(this, "Some required permissions are still missing. Switch Protection on to retry.", Toast.LENGTH_LONG).show();
+            } else {
+                maybeFinishPermissionSetup();
+            }
+        }
         contactsInput.setText(preferences.getContacts());
         refreshUi();
         uiHandler.removeCallbacks(refreshRunnable);

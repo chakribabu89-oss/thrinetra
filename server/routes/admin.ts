@@ -64,8 +64,18 @@ adminRouter.get('/activation-keys', asyncHandler(async (_req, res) => {
 }));
 
 adminRouter.get('/push-status', asyncHandler(async (_req, res) => {
-  const activeDevices = await prisma.deviceToken.count({ where: { active: true } });
-  res.json({ activeDevices, pushConfigured: isPushConfigured() });
+  const devices = await prisma.deviceToken.findMany({
+    where: { active: true },
+    select: {
+      id: true,
+      platform: true,
+      createdAt: true,
+      lastSeenAt: true,
+      user: { select: { id: true, username: true, status: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.json({ activeDevices: devices.length, pushConfigured: isPushConfigured(), devices });
 }));
 
 adminRouter.post('/broadcast', broadcastLimiter, asyncHandler(async (req, res) => {

@@ -24,6 +24,8 @@ public class ThrinetraApplication extends Application {
             // incomplete Google Play services image cannot load Firebase.
         }
         UpdateNotification.ensureChannel(this);
+        NotificationHelper.createChannels(this);
+        IncomingCallAlarm.createChannel(this);
         // A process started by FCM or boot can refresh token registration without
         // waiting for the user to open MainActivity again.
         PushTokenStore.syncToken(this);

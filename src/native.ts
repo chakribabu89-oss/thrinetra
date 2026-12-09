@@ -4,7 +4,6 @@ export interface ThrinetraNativeBridge {
   getWebMicrophoneStatus?(): string;
   pauseVoiceForCall?(): boolean;
   resumeVoiceAfterCall?(): boolean;
-  ensureCallNotificationPermission?(): boolean;
   showIncomingCall?(callId: string, callerName: string, payloadJson: string): boolean;
   clearIncomingCall?(callId?: string): boolean;
   peekPendingIncomingCall?(): string | null;
