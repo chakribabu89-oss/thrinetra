@@ -19,8 +19,9 @@ public class ThrinetraApplication extends Application {
                         .setStorageBucket(FirebaseConfig.STORAGE_BUCKET)
                         .build());
             }
-        } catch (RuntimeException ignored) {
-            // Native SOS and the WebView remain usable if Firebase is unavailable.
+        } catch (Throwable ignored) {
+            // Native SOS and the WebView must still start if an OEM or an
+            // incomplete Google Play services image cannot load Firebase.
         }
     }
 }

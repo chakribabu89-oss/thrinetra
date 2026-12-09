@@ -29,7 +29,7 @@ public final class PushTokenStore {
                     register(context, authToken, userId, result.getResult());
                 }
             });
-        } catch (RuntimeException ignored) {
+        } catch (Throwable ignored) {
             // Firebase may be unavailable on a device without Google Play services.
         }
     }
@@ -57,7 +57,7 @@ public final class PushTokenStore {
                     unregisterWithToken(context, authToken, result.getResult());
                 }
             });
-        } catch (RuntimeException ignored) {
+        } catch (Throwable ignored) {
             // Firebase may be unavailable on a device without Google Play services.
         }
     }

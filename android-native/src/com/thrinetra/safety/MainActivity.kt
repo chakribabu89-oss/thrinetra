@@ -420,7 +420,7 @@ class MainActivity : Activity() {
             }
             if (cleanToken.isNotEmpty()) {
                 BackendQueue.flush(this@MainActivity)
-                PushTokenStore.syncToken(this@MainActivity)
+                safeSyncPushToken()
             }
         }
 
@@ -445,7 +445,7 @@ class MainActivity : Activity() {
         fun clearMemberSession() {
             val preferences = SafetyPreferences(this@MainActivity)
             BackendQueue.clearCurrentUser(this@MainActivity)
-            PushTokenStore.unregisterCurrent(this@MainActivity)
+            safeUnregisterPushToken()
             preferences.setToken("")
             preferences.setUserId("")
             preferences.setContacts("")
@@ -546,7 +546,23 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         AppForegroundState.setForeground(true)
-        PushTokenStore.syncToken(this)
+        safeSyncPushToken()
+    }
+
+    private fun safeSyncPushToken() {
+        try {
+            PushTokenStore.syncToken(this)
+        } catch (_: Throwable) {
+            // Push registration must never prevent the safety app from opening.
+        }
+    }
+
+    private fun safeUnregisterPushToken() {
+        try {
+            PushTokenStore.unregisterCurrent(this)
+        } catch (_: Throwable) {
+            // Local sign-out still completes when Firebase is unavailable.
+        }
     }
 
     override fun onPause() {

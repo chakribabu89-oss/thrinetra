@@ -66,8 +66,8 @@ queue = [('com.google.firebase', 'firebase-messaging', '25.0.1', 'aar')]
 seen = set()
 skip_artifacts = {
     ('com.google.firebase', 'firebase-measurement-connector'),
-    ('com.google.android.gms', 'play-services-stats'),
     ('androidx.annotation', 'annotation'),
+    ('androidx.collection', 'collection'),
     ('org.jetbrains.kotlin', 'kotlin-stdlib-common'),
     ('org.jetbrains.kotlinx', 'kotlinx-coroutines-core'),
     ('org.jetbrains.kotlinx', 'kotlinx-serialization-core'),
@@ -80,8 +80,6 @@ skip_artifacts = {
     ('androidx.datastore', 'datastore-core-android'),
     ('androidx.datastore', 'datastore-core-okio'),
     ('androidx.datastore', 'datastore-preferences-core'),
-    ('androidx.datastore', 'datastore-preferences-external-protobuf'),
-    ('androidx.datastore', 'datastore-preferences-proto'),
 }
 skip_groups = {
     'androidx.activity', 'androidx.fragment', 'androidx.lifecycle', 'androidx.savedstate',
@@ -121,7 +119,7 @@ while queue:
 # accepting old transitive metadata versions.
 for group, artifact, version, typ in [
     ('androidx.core', 'core', '1.13.1', 'aar'),
-    ('androidx.collection', 'collection', '1.4.0', 'jar'),
+    ('androidx.collection', 'collection-jvm', '1.4.0', 'jar'),
     ('androidx.annotation', 'annotation-jvm', '1.7.0', 'jar'),
 ]:
     selected[(group, artifact)] = {'group': group, 'artifact': artifact, 'version': version, 'type': typ}
