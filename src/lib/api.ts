@@ -294,6 +294,12 @@ export const api = {
   clearNearbyLocation: (token: string) => apiRequest<void>('/nearby/location', { method: 'DELETE' }, token),
   nearby: (token: string, radiusKm: number) => apiRequest<ApiNearbyResponse>(`/nearby?radiusKm=${encodeURIComponent(radiusKm)}`, {}, token),
   callHistory: (token: string) => apiRequest<{ calls: ApiCallHistory[] }>('/calls/history', {}, token),
+  incomingCall: (token: string, callId: string) => apiRequest<{
+    callId: string;
+    caller: { id: string; username: string };
+    offer: RTCSessionDescriptionInit;
+    expiresAt: string;
+  }>(`/calls/${encodeURIComponent(callId)}/incoming`, {}, token),
   sos: (token: string, location: { eventId?: string; latitude?: number; longitude?: number; accuracy?: number; station?: string; triggerSource?: 'manual' | 'voice' | 'widget' }) => apiRequest<{ event: ApiSosEvent; delivery: { serverReceived: boolean; contactsAttempted: number; contactsConfirmed: number; smsHandedToCarrier: boolean; note: string } }>('/sos', { method: 'POST', body: JSON.stringify(location) }, token),
   activationKey: (token: string) => apiRequest<{ key: string; expiresAt: string }>('/auth/activation-keys', { method: 'POST' }, token),
   adminMembers: (token: string, query = '') => apiRequest<{ members: ApiAdminMember[] }>(`/admin/members${query ? `?query=${encodeURIComponent(query)}` : ''}`, {}, token),

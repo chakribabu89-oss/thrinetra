@@ -364,6 +364,9 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun peekPendingIncomingCall(): String? = IncomingCallAlarm.peekPendingCall(this@MainActivity)
+
+        @JavascriptInterface
         fun consumePendingIncomingCall(): String? = IncomingCallAlarm.consumePendingCall(this@MainActivity)
 
         @JavascriptInterface

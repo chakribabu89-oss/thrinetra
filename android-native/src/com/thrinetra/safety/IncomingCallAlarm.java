@@ -19,6 +19,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -47,6 +48,23 @@ public final class IncomingCallAlarm {
     }
 
     public static synchronized void start(Context context, String callId, String callerName, String payloadJson) {
+        if (callId == null || callId.isEmpty()) return;
+        savePendingCall(context, payloadJson);
+        Intent service = new Intent(context, IncomingCallService.class)
+                .setAction(IncomingCallService.ACTION_START)
+                .putExtra(EXTRA_CALL_ID, callId)
+                .putExtra(EXTRA_CALLER_NAME, callerName == null || callerName.trim().isEmpty() ? "Nearby member" : callerName.trim())
+                .putExtra(IncomingCallService.EXTRA_PAYLOAD, payloadJson);
+        try {
+            context.startForegroundService(service);
+        } catch (RuntimeException error) {
+            // Some OEMs refuse a background foreground-service start. Keep the
+            // best-effort ringtone/notification path instead of dropping it.
+            startRinging(context, callId, callerName, payloadJson);
+        }
+    }
+
+    static synchronized void startRinging(Context context, String callId, String callerName, String payloadJson) {
         IncomingCallAlarm alarm = get();
         if (callId == null || callId.isEmpty()) return;
         savePendingCall(context, payloadJson);
@@ -61,9 +79,13 @@ public final class IncomingCallAlarm {
     public static synchronized void cancel(Context context, String callId) {
         IncomingCallAlarm alarm = get();
         if (callId != null && !callId.equals(alarm.currentCallId)) {
-            clearPendingCall(context, callId);
+            if (callId.equals(getPendingCallId(context))) {
+                clearPendingCall(context, callId);
+                cancelNotification(context);
+            }
             return;
         }
+        context.stopService(new Intent(context, IncomingCallService.class));
         alarm.stopRingingInternal();
         alarm.currentCallId = null;
         clearPendingCall(context, callId);
@@ -76,6 +98,7 @@ public final class IncomingCallAlarm {
             if (clearPending) clearPendingCall(context, callId);
             return;
         }
+        context.stopService(new Intent(context, IncomingCallService.class));
         alarm.stopRingingInternal();
         alarm.currentCallId = null;
         if (clearPending) clearPendingCall(context, callId);
@@ -83,9 +106,15 @@ public final class IncomingCallAlarm {
     }
 
     public static synchronized void stopRinging(Context context) {
+        context.stopService(new Intent(context, IncomingCallService.class));
         get().stopRingingInternal();
         get().currentCallId = null;
+        clearPendingCall(context, null);
         cancelNotification(context);
+    }
+
+    public static String peekPendingCall(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PENDING_CALL, null);
     }
 
     public static String consumePendingCall(Context context) {
@@ -96,7 +125,7 @@ public final class IncomingCallAlarm {
     }
 
     public static String getPendingCallId(Context context) {
-        String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PENDING_CALL, null);
+        String raw = peekPendingCall(context);
         if (raw == null) return null;
         try {
             org.json.JSONObject json = new org.json.JSONObject(raw);
@@ -106,12 +135,7 @@ public final class IncomingCallAlarm {
         }
     }
 
-    private static void savePendingCall(Context context, String payloadJson) {
-        if (payloadJson == null) return;
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PENDING_CALL, payloadJson).apply();
-    }
-
-    private static void clearPendingCall(Context context, String callId) {
+    public static void clearPendingCall(Context context, String callId) {
         if (callId == null) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(PENDING_CALL).apply();
             return;
@@ -121,11 +145,26 @@ public final class IncomingCallAlarm {
         }
     }
 
+    private static void savePendingCall(Context context, String payloadJson) {
+        if (payloadJson == null) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PENDING_CALL, payloadJson).apply();
+    }
+
     private void showNotification(Context context, String callId, String callerName) {
+        createChannel(context);
+        try {
+            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(context, callId, callerName));
+        } catch (SecurityException ignored) {
+            // The full-screen activity can still be opened by the FCM service where permitted.
+        }
+    }
+
+    static Notification buildNotification(Context context, String callId, String callerName) {
         createChannel(context);
         String safeName = callerName == null || callerName.trim().isEmpty() ? "Nearby member" : callerName.trim();
         Intent open = new Intent(context, IncomingCallActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_CALL_ID, callId)
                 .putExtra(EXTRA_CALLER_NAME, safeName);
         PendingIntent fullScreen = PendingIntent.getActivity(context, callId.hashCode(), open,
@@ -133,7 +172,7 @@ public final class IncomingCallAlarm {
         PendingIntent answer = PendingIntent.getActivity(context, callId.hashCode() + 1,
                 new Intent(context, IncomingCallActivity.class)
                         .setAction(ACTION_ANSWER)
-                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra(EXTRA_CALL_ID, callId)
                         .putExtra(EXTRA_CALLER_NAME, safeName),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -167,13 +206,7 @@ public final class IncomingCallAlarm {
             builder.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_call), "Answer", answer).build());
             builder.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), "Reject", decline).build());
         }
-
-        try {
-            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager != null) manager.notify(NOTIFICATION_ID, builder.build());
-        } catch (SecurityException ignored) {
-            // The full-screen activity can still be opened by the FCM service where permitted.
-        }
+        return builder.build();
     }
 
     private static void createChannel(Context context) {
@@ -215,6 +248,7 @@ public final class IncomingCallAlarm {
                     .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build());
+            player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK);
             player.setLooping(true);
             player.setOnErrorListener((mediaPlayer, what, extra) -> {
                 releasePlayer(mediaPlayer);
@@ -227,7 +261,8 @@ public final class IncomingCallAlarm {
         }
     }
 
-    private void stopRingingInternal() {
+    void stopRingingInternal() {
+        currentCallId = null;
         releasePlayer(player);
         player = null;
         if (vibrator != null) {

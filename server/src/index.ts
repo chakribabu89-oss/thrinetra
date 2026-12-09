@@ -28,6 +28,27 @@ const clientOrigin = process.env.CLIENT_ORIGIN;
 const io = new Server(httpServer, clientOrigin ? { cors: { origin: clientOrigin, credentials: true } } : {});
 
 app.set('io', io);
+
+type CallAck = (response: { ok: boolean; error?: string }) => void;
+type CallSignal = {
+  description?: { type: string; sdp?: string };
+  candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+};
+interface ActiveCall {
+  id: string;
+  callerId: string;
+  calleeId: string;
+  callerName: string;
+  offer: { type: string; sdp: string };
+  status: 'ringing' | 'accepted';
+  createdAt: number;
+  answeredAt?: number;
+  timeout: NodeJS.Timeout;
+}
+
+const activeCalls = new Map<string, ActiveCall>();
+const CALL_RING_TIMEOUT_MS = 45_000;
+
 app.use(helmet());
 if (clientOrigin) app.use(cors({ origin: clientOrigin, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
@@ -54,6 +75,21 @@ app.post('/api/calls/:callId/decline', requireAuth, requireVerified, (req, res) 
   res.json({ ok: true });
 });
 
+app.get('/api/calls/:callId/incoming', requireAuth, requireVerified, (req, res) => {
+  const call = activeCalls.get(req.params.callId);
+  if (!call || call.calleeId !== req.user!.id || call.status !== 'ringing') {
+    res.status(404).json({ error: 'This call is no longer available.' });
+    return;
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    callId: call.id,
+    caller: { id: call.callerId, username: call.callerName },
+    offer: call.offer,
+    expiresAt: new Date(call.createdAt + CALL_RING_TIMEOUT_MS).toISOString(),
+  });
+});
+
 // Serve the built web app from the same origin as the API. This removes the
 // extra preview/reverse-proxy hop and keeps HTTP, Socket.IO and static assets
 // on one port for both local and hosted deployments.
@@ -78,26 +114,6 @@ io.use(async (socket, next) => {
     next(new Error('Invalid authentication token.'));
   }
 });
-
-type CallAck = (response: { ok: boolean; error?: string }) => void;
-type CallSignal = {
-  description?: { type: string; sdp?: string };
-  candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
-};
-interface ActiveCall {
-  id: string;
-  callerId: string;
-  calleeId: string;
-  callerName: string;
-  offer: { type: string; sdp: string };
-  status: 'ringing' | 'accepted';
-  createdAt: number;
-  answeredAt?: number;
-  timeout: NodeJS.Timeout;
-}
-
-const activeCalls = new Map<string, ActiveCall>();
-const CALL_RING_TIMEOUT_MS = 45_000;
 
 function finishCall(callId: string, reason: string) {
   const call = activeCalls.get(callId);
@@ -202,7 +218,10 @@ function registerCallHandlers(socket: Socket) {
         callId,
         callerId: auth.sub,
         callerName,
-        offer: normalizedOffer,
+      }).then((result) => {
+        if (result.sent === 0) {
+          console.warn('[calls] Incoming call push reached no active device tokens', { callId, configured: result.configured });
+        }
       }).catch(() => undefined);
       ack?.({ ok: true });
     } catch (cause) {

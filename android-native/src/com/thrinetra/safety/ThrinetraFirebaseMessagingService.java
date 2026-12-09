@@ -32,11 +32,12 @@ public class ThrinetraFirebaseMessagingService extends FirebaseMessagingService 
         if (callerName == null || callerName.trim().isEmpty()) callerName = "Nearby member";
         try {
             JSONObject caller = new JSONObject().put("id", callerId == null ? "" : callerId).put("username", callerName);
-            JSONObject offer = new JSONObject(data.get("offer") == null ? "{}" : data.get("offer"));
             JSONObject payload = new JSONObject()
                     .put("callId", callId)
-                    .put("caller", caller)
-                    .put("offer", offer);
+                    .put("caller", caller);
+            // The offer is intentionally absent: FCM data messages have a 4 KB
+            // limit and a WebRTC SDP can exceed it. The authenticated client
+            // fetches the offer after opening/answering this call screen.
             IncomingCallAlarm.start(this, callId, callerName, payload.toString());
         } catch (Exception ignored) {
             IncomingCallAlarm.start(this, callId, callerName, null);
@@ -44,7 +45,7 @@ public class ThrinetraFirebaseMessagingService extends FirebaseMessagingService 
         if (!AppForegroundState.isForeground()) {
             try {
                 startActivity(new Intent(this, IncomingCallActivity.class)
-                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra(IncomingCallActivity.EXTRA_CALL_ID, callId)
                         .putExtra(IncomingCallAlarm.EXTRA_CALLER_NAME, callerName));
             } catch (RuntimeException ignored) {

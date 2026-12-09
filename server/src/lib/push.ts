@@ -98,14 +98,15 @@ export function sendIncomingCallPush(input: {
   callId: string;
   callerId: string;
   callerName: string;
-  offer: { type: string; sdp: string };
 }) {
+  // Keep FCM data far below its 4 KB limit. The WebRTC offer is fetched from
+  // the authenticated incoming-call endpoint only after the recipient opens
+  // or answers the native call screen.
   return sendDataPush(input.calleeId, {
     type: 'nearby_call',
     callId: input.callId,
     callerId: input.callerId,
     callerName: input.callerName,
-    offer: JSON.stringify(input.offer),
   });
 }
 

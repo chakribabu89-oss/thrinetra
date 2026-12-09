@@ -1,6 +1,7 @@
 package com.thrinetra.safety;
 
 import android.content.Context;
+import android.util.Log;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -12,9 +13,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Registers this installed app with the member's FCM device-token list. */
 public final class PushTokenStore {
+    private static final String TAG = "ThrinetraPush";
+    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
+
     private PushTokenStore() {}
 
     public static void syncToken(Context context) {
@@ -34,17 +40,21 @@ public final class PushTokenStore {
         }
     }
 
+    /** Network work must never run on Firebase's main-thread callback. */
     public static void register(Context context, String authToken, String userId, String pushToken) {
         if (authToken == null || userId == null || pushToken == null
                 || authToken.isEmpty() || userId.isEmpty() || pushToken.isEmpty()) return;
-        try {
-            JSONObject body = new JSONObject();
-            body.put("token", pushToken);
-            body.put("platform", "ANDROID");
-            request(context, authToken, "POST", "/devices/push-token", body.toString());
-        } catch (Exception ignored) {
-            // The next app open or token refresh retries registration.
-        }
+        final Context appContext = context.getApplicationContext();
+        NETWORK.execute(() -> {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("token", pushToken);
+                body.put("platform", "ANDROID");
+                request(appContext, authToken, "POST", "/devices/push-token", body.toString());
+            } catch (Exception error) {
+                Log.w(TAG, "Could not register push token; it will retry on next app open", error);
+            }
+        });
     }
 
     public static void unregisterCurrent(Context context) {
@@ -69,25 +79,31 @@ public final class PushTokenStore {
 
     private static void unregisterWithToken(Context context, String authToken, String pushToken) {
         if (authToken == null || authToken.isEmpty() || pushToken == null || pushToken.isEmpty()) return;
-        try {
-            JSONObject body = new JSONObject();
-            body.put("token", pushToken);
-            body.put("platform", "ANDROID");
-            request(context, authToken, "DELETE", "/devices/push-token", body.toString());
-        } catch (Exception ignored) {
-            // The server also expires invalid tokens when a push fails.
-        }
+        final Context appContext = context.getApplicationContext();
+        NETWORK.execute(() -> {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("token", pushToken);
+                body.put("platform", "ANDROID");
+                request(appContext, authToken, "DELETE", "/devices/push-token", body.toString());
+            } catch (Exception error) {
+                Log.w(TAG, "Could not unregister push token", error);
+            }
+        });
     }
 
     public static void declineCall(Context context, String callId) {
         SafetyPreferences preferences = new SafetyPreferences(context);
         String authToken = preferences.getToken();
         if (authToken.isEmpty() || callId == null || callId.isEmpty()) return;
-        try {
-            request(context, authToken, "POST", "/calls/" + URLEncoder.encode(callId, "UTF-8") + "/decline", "{}");
-        } catch (Exception ignored) {
-            // The server's 45-second ring timeout still records the missed call.
-        }
+        final Context appContext = context.getApplicationContext();
+        NETWORK.execute(() -> {
+            try {
+                request(appContext, authToken, "POST", "/calls/" + URLEncoder.encode(callId, "UTF-8") + "/decline", "{}");
+            } catch (Exception ignored) {
+                // The server's 45-second ring timeout still records the missed call.
+            }
+        });
     }
 
     private static void request(Context context, String authToken, String method, String path, String body) throws Exception {
@@ -106,7 +122,10 @@ public final class PushTokenStore {
                     output.write(body.getBytes(StandardCharsets.UTF_8));
                 }
             }
-            connection.getResponseCode();
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) {
+                throw new java.io.IOException("Push-token request failed with HTTP " + status);
+            }
         } finally {
             connection.disconnect();
         }

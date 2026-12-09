@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.TextView;
 
 /** Lock-screen/full-screen incoming call screen. Answer hands the call to the WebView. */
@@ -15,12 +14,11 @@ public class IncomingCallActivity extends Activity {
     public static final String EXTRA_CALL_ID = "incoming_call_id";
     private static final long AUTO_CLOSE_MS = 45_000;
     private final Handler handler = new Handler();
+    private String callId;
     private final Runnable autoClose = () -> {
-        String callId = getIntent().getStringExtra(EXTRA_CALL_ID);
         IncomingCallAlarm.cancel(this, callId);
         finish();
     };
-    private String callId;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -35,28 +33,26 @@ public class IncomingCallActivity extends Activity {
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_incoming_call);
+        bindIntent(getIntent());
+    }
 
-        callId = getIntent().getStringExtra(EXTRA_CALL_ID);
-        if (callId == null || callId.isEmpty()) {
+    private void bindIntent(Intent intent) {
+        String incomingCallId = intent == null ? null : intent.getStringExtra(EXTRA_CALL_ID);
+        if (incomingCallId == null || incomingCallId.isEmpty()) {
             finish();
             return;
         }
-        String callerName = getIntent().getStringExtra(IncomingCallAlarm.EXTRA_CALLER_NAME);
+        callId = incomingCallId;
+        String callerName = intent.getStringExtra(IncomingCallAlarm.EXTRA_CALLER_NAME);
         if (callerName == null || callerName.trim().isEmpty()) callerName = "Nearby member";
         TextView avatar = findViewById(R.id.incoming_avatar);
         TextView name = findViewById(R.id.incoming_name);
         name.setText(callerName);
         avatar.setText(initials(callerName));
 
-        String pending = IncomingCallAlarm.consumePendingCall(this);
-        if (pending != null) {
-            try {
-                org.json.JSONObject json = new org.json.JSONObject(pending);
-                IncomingCallAlarm.start(this, callId, callerName, pending);
-            } catch (Exception ignored) {
-                IncomingCallAlarm.start(this, callId, callerName, null);
-            }
-        }
+        String pending = IncomingCallAlarm.peekPendingCall(this);
+        if (!callId.equals(IncomingCallAlarm.getPendingCallId(this))) pending = null;
+        IncomingCallAlarm.start(this, callId, callerName, pending);
 
         findViewById(R.id.incoming_decline).setOnClickListener(view -> {
             Intent decline = new Intent(this, CallActionReceiver.class)
@@ -73,12 +69,14 @@ public class IncomingCallActivity extends Activity {
                     .putExtra(EXTRA_CALL_ID, callId));
             finish();
         });
+        handler.removeCallbacks(autoClose);
         handler.postDelayed(autoClose, AUTO_CLOSE_MS);
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        bindIntent(intent);
     }
 
     @Override protected void onDestroy() {

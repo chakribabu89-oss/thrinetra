@@ -7,6 +7,7 @@ export interface ThrinetraNativeBridge {
   ensureCallNotificationPermission?(): boolean;
   showIncomingCall?(callId: string, callerName: string, payloadJson: string): boolean;
   clearIncomingCall?(callId?: string): boolean;
+  peekPendingIncomingCall?(): string | null;
   consumePendingIncomingCall?(): string | null;
   getEmergencyCommand(): string;
   setEmergencyCommand(command: string): boolean;
