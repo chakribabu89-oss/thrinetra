@@ -79,12 +79,24 @@ export default function Home() {
     <div className="screen home-screen home-exact">
       <section className="home-hero-banner" aria-label="THRINETRA — Stay Safe, Alert, Empowered">
         <img src="/assets/thrinetra-home-header.png" alt="CISF women officer, trinetra eye emblem and THRINETRA banner" />
+        <div className="home-wave-divider" aria-hidden="true">
+          <svg viewBox="0 0 390 44" preserveAspectRatio="none">
+            <defs>
+              <filter id="homeWaveGlow" x="-20%" y="-120%" width="140%" height="340%">
+                <feGaussianBlur stdDeviation="3.2" />
+              </filter>
+            </defs>
+            <path className="home-wave-glow" d="M-4 5 C72 38 318 38 394 5" />
+            <path className="home-wave-line" d="M-4 5 C72 38 318 38 394 5" />
+            <path className="home-wave-fine" d="M-4 10 C72 43 318 43 394 10" />
+          </svg>
+        </div>
       </section>
 
       <section className="home-sos-row">
         <Link to="/app/commands" className={`home-status-card home-voice-card ${voiceActive ? 'is-active' : ''}`}>
           <span className="home-status-icon"><Mic size={22} /></span>
-          <span className="home-status-copy"><strong>Voice Command</strong><small>{voiceActive ? 'Active' : nativeVoice.isNative && nativeVoice.active ? 'Starting' : 'Paused'}</small></span>
+          <span className="home-status-copy"><strong>Voice<br />Command</strong><small>{voiceActive ? 'Active' : nativeVoice.isNative && nativeVoice.active ? 'Starting' : 'Paused'}</small></span>
           <span className="home-status-wave"><i /><i /><i /><i /></span>
         </Link>
 
@@ -118,7 +130,7 @@ export default function Home() {
           <ArrowRight size={13} />
         </Link>
         <Link to="/app/reports" className="home-quick-action">
-          <span className="home-quick-icon"><Flag size={23} /></span>
+          <span className="home-quick-icon"><Flag size={23} fill="currentColor" /></span>
           <strong>Red Flag<br />Report</strong>
           <small>(Misbehavior)</small>
           <ArrowRight size={13} />
@@ -157,7 +169,7 @@ export default function Home() {
       {featured && (
         <section className="home-redflag-section">
           <div className="home-redflag-heading">
-            <div><Flag size={18} /><h2>Red Flag Board</h2></div>
+            <div><Flag size={19} fill="currentColor" /><h2>Red Flag Board</h2></div>
             <Link to="/app/reports">View All <ArrowRight size={13} /></Link>
           </div>
           <Link to="/app/reports" className="home-redflag-card">
