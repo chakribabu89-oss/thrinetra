@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  Clock3,
   Headphones,
   LocateFixed,
   MapPin,
@@ -20,7 +19,6 @@ import {
   Settings2,
   Siren,
   ThumbsUp,
-  UserRound,
   Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -141,7 +139,6 @@ export default function Home() {
 
       <section className="home-sos-row">
         <Link to="/app/profile" className="home-status-card home-profile-card" aria-label={`Open profile for ${user.username}`}>
-          <span className="home-status-icon"><UserRound size={22} /></span>
           <span className="home-status-copy"><strong>{user.username}</strong><small>{user.line}</small></span>
           <ChevronRight className="home-status-chevron" size={13} />
         </Link>
@@ -155,7 +152,6 @@ export default function Home() {
 
         <div className="home-status-card home-shift-card">
           <div className="home-shift-heading">
-            <span className="home-status-icon"><Clock3 size={20} /></span>
             <span className="home-status-copy"><strong>Shift</strong><small>{savingShift ? 'Saving…' : 'A, B, C'}</small></span>
           </div>
           <div className="home-shift-options" role="group" aria-label="Select shift">
