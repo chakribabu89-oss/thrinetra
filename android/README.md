@@ -1,6 +1,6 @@
 # THRINETRA Kotlin Android app
 
-The Android app is in [`../android-native`](../android-native). Version 0.2.16 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
+The Android app is in [`../android-native`](../android-native). Version 0.2.17 is a Kotlin launcher around the complete responsive THRINETRA client plus the framework-only native safety core and a continuous offline Vosk listener.
 
 ## What appears on the phone
 
@@ -23,7 +23,7 @@ export KOTLIN_HOME="$HOME/.cache/kotlin-compiler"
 ./android-native/build-apk.sh
 ```
 
-Output: `public/downloads/THRINETRA-0.2.16-debug.apk` (about 65 MB, ARM64/ARMv7).
+Output: `public/downloads/THRINETRA-0.2.17-debug.apk` (about 65 MB, ARM64/ARMv7).
 
 The direct build uses `aapt2`, `kotlinc`, `javac`, `d8`, `zipalign` and `apksigner`. It does not use Gradle or Compose. Firebase Messaging and its required AndroidX runtime jars are vendored outside the saved workspace. Build intermediates stay in `$HOME/.cache/thrinetra-native-build` by default. The debug keystore is kept separately at `$HOME/.cache/thrinetra-debug.keystore` so later test builds can update the installed app.
 
@@ -56,11 +56,12 @@ The WebView website URL is `websiteUrl` in `MainActivity.kt`; change it together
 - Firebase Cloud Messaging registration with background network I/O and high-priority nearby-call data messages
 - Foreground incoming-call service that keeps CallStyle notifications, ringtone, vibration and a CPU wake lock alive after the app task is removed
 - Authenticated SDP-offer fetch after opening the native call screen, keeping FCM payloads below the 4 KB limit
+- Dedicated THRINETRA update channel and foreground display for administrator broadcast notifications
 - Server-side answered, missed, rejected, cancelled and failed call history
 
 ## Updating from 0.1.0
 
-Version 0.2.16 uses the same replacement debug signing key as 0.2.8 because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.16; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.16 builds use the replacement key and can update normally.
+Version 0.2.17 uses the same replacement debug signing key as 0.2.8 because the original keystore was lost during workspace cleanup. Uninstall 0.2.4 or earlier once before installing 0.2.17; Android will otherwise reject the update with “App not installed.” This clears local Android settings and contacts, but not the web account. Later 0.2.17 builds use the replacement key and can update normally.
 
 ## Not yet production-complete
 
@@ -69,7 +70,7 @@ Version 0.2.16 uses the same replacement debug signing key as 0.2.8 because the 
 - Speech recognition is offline and best-effort, not guaranteed 24/7, and has a battery cost. Android 15+ may require reopening the app once after reboot.
 - Full-screen intents and background starts are restricted on modern Android/OEMs.
 - The APK is debug-signed; release signing and a production application ID are still required.
-- Nearby audio calling uses real WebRTC signalling and requires microphone permission plus a live connection. Android 0.2.16 pauses the native Vosk listener while a call uses the microphone and resumes it afterward; physical-device and restrictive-NAT testing are still required.
+- Nearby audio calling uses real WebRTC signalling and requires microphone permission plus a live connection. Android 0.2.17 pauses the native Vosk listener while a call uses the microphone and resumes it afterward; physical-device and restrictive-NAT testing are still required.
 - Named senior women officer and Internal Committee contacts require an authorized CISF directory. No personal numbers or private emails were invented.
 
 See [`../THRINETRA_BUILD_GUIDE.md`](../THRINETRA_BUILD_GUIDE.md) for permissions, installation steps, device drills, production secrets and deployment instructions.

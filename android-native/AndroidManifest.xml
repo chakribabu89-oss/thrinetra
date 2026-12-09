@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.thrinetra.safety" android:versionCode="18" android:versionName="0.2.16">
+    package="com.thrinetra.safety" android:versionCode="19" android:versionName="0.2.17">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -73,7 +73,7 @@
         <service android:name=".IncomingCallService" android:exported="false"
             android:foregroundServiceType="microphone|mediaPlayback" android:stopWithTask="false" />
         <receiver android:name=".CallActionReceiver" android:enabled="true" android:exported="false" />
-        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/nearby_call_channel" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/thrinetra_update_channel_id" />
         <service android:name=".SafetyListenerService" android:enabled="true" android:exported="false"
             android:foregroundServiceType="microphone|location" android:stopWithTask="false" />
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true">

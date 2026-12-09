@@ -20,6 +20,12 @@ public class ThrinetraFirebaseMessagingService extends FirebaseMessagingService 
         java.util.Map<String, String> data = message.getData();
         if (data == null) return;
         String type = data.get("type");
+        if ("admin_broadcast".equals(type)) {
+            String title = message.getNotification() != null ? message.getNotification().getTitle() : data.get("title");
+            String body = message.getNotification() != null ? message.getNotification().getBody() : data.get("body");
+            UpdateNotification.show(this, title, body);
+            return;
+        }
         if ("nearby_call_cancelled".equals(type)) {
             IncomingCallAlarm.cancel(this, data.get("callId"));
             return;

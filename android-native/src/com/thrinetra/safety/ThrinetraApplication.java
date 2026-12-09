@@ -23,6 +23,7 @@ public class ThrinetraApplication extends Application {
             // Native SOS and the WebView must still start if an OEM or an
             // incomplete Google Play services image cannot load Firebase.
         }
+        UpdateNotification.ensureChannel(this);
         // A process started by FCM or boot can refresh token registration without
         // waiting for the user to open MainActivity again.
         PushTokenStore.syncToken(this);

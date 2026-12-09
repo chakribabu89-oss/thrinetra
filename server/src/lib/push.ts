@@ -62,6 +62,11 @@ async function deactivateToken(id: string) {
   await prisma.deviceToken.update({ where: { id }, data: { active: false } }).catch(() => undefined);
 }
 
+function isInvalidTokenError(error: unknown) {
+  const code = (error as { code?: string } | undefined)?.code;
+  return code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token';
+}
+
 export async function sendDataPush(userId: string, data: Record<string, string>, ttlSeconds = 45) {
   const app = getFirebaseApp();
   if (!app) return { configured: false, sent: 0 };
@@ -82,15 +87,60 @@ export async function sendDataPush(userId: string, data: Record<string, string>,
       sent += 1;
       await prisma.deviceToken.update({ where: { id: device.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
+      if (isInvalidTokenError(error)) {
         await deactivateToken(device.id);
       } else {
+        const code = (error as { code?: string } | undefined)?.code;
         console.warn('[push] Could not send a call update', code ?? (error instanceof Error ? error.message : 'unknown error'));
       }
     }
   }
   return { configured: true, sent };
+}
+
+/** Sends an administrator-authored notification to every active installed app. */
+export async function sendBroadcastPush(input: { title: string; body: string }) {
+  const app = getFirebaseApp();
+  if (!app) return { configured: false, total: 0, sent: 0, failed: 0 };
+  const devices = await prisma.deviceToken.findMany({
+    where: { active: true },
+    select: { id: true, token: true },
+  });
+  if (!devices.length) return { configured: true, total: 0, sent: 0, failed: 0 };
+
+  const messaging = getMessaging(app);
+  let sent = 0;
+  let failed = 0;
+  const batchSize = 500;
+  for (let offset = 0; offset < devices.length; offset += batchSize) {
+    const batch = devices.slice(offset, offset + batchSize);
+    const response = await messaging.sendEachForMulticast({
+      tokens: batch.map((device) => device.token),
+      notification: { title: input.title, body: input.body },
+      data: { type: 'admin_broadcast', title: input.title, body: input.body },
+      android: {
+        priority: 'high',
+        notification: {
+          icon: 'ic_notification',
+          channelId: 'thrinetra_updates_v1',
+          sound: 'default',
+          defaultVibrateTimings: true,
+        },
+      },
+    });
+    response.responses.forEach((item, index) => {
+      const device = batch[index];
+      if (!device) return;
+      if (item.success) {
+        sent += 1;
+        void prisma.deviceToken.update({ where: { id: device.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+      } else {
+        failed += 1;
+        if (isInvalidTokenError(item.error)) void deactivateToken(device.id);
+      }
+    });
+  }
+  return { configured: true, total: devices.length, sent, failed };
 }
 
 export function sendIncomingCallPush(input: {

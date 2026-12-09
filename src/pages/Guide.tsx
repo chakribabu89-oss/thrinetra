@@ -32,7 +32,7 @@ const faqs = [
   { q: 'What happens without internet?', a: 'The native Android app can use GPS and cellular SMS where available, then queue backend updates. Delivery cannot be guaranteed if neither data nor SMS is available.' },
   { q: 'Who can see my Red Flag report?', a: 'Eligible verified members can see the report immediately, but ordinary members cannot see who submitted it. Protected audit records are available only to authorized reviewers.' },
   { q: 'Does six votes prove misconduct?', a: 'No. Six verified votes trigger authorized review of a pattern of concerns. They are not a finding of guilt.' },
-  { q: 'Can I install this preview?', a: 'Yes. Download app offers the Kotlin Android 0.2.16 test APK and the Add to Home Screen PWA option. The APK opens the complete THRINETRA screens and includes native SOS, synced trusted contacts, persistent login and a continuous offline Vosk voice listener. It has not yet passed physical-device testing and must not be treated as a production safety service.' },
+  { q: 'Can I install this preview?', a: 'Yes. Download app offers the Kotlin Android 0.2.17 test APK and the Add to Home Screen PWA option. The APK opens the complete THRINETRA screens and includes native SOS, synced trusted contacts, persistent login and a continuous offline Vosk voice listener. It has not yet passed physical-device testing and must not be treated as a production safety service.' },
 ];
 
 export function SupportPage() {

@@ -1,11 +1,15 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../src/lib/prisma';
-import { asyncHandler } from '../src/lib/http';
+import { asyncHandler, makeKey } from '../src/lib/http';
+import { isPushConfigured, sendBroadcastPush } from '../src/lib/push';
 import { requireAdmin, requireAuth } from '../src/middleware/auth';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireAdmin);
+
+const broadcastLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false });
 
 adminRouter.get('/members', asyncHandler(async (req, res) => {
   const query = z.string().trim().max(80).optional().parse(req.query.query);
@@ -36,6 +40,20 @@ adminRouter.patch('/members/:id/status', asyncHandler(async (req, res) => {
   res.json({ member: { id: member.id, username: member.username, status: member.status } });
 }));
 
+adminRouter.post('/activation-keys', asyncHandler(async (req, res) => {
+  const input = z.object({ expiresInHours: z.number().int().min(1).max(168).default(24) }).parse(req.body ?? {});
+  const record = await prisma.activationKey.create({
+    data: {
+      key: makeKey(),
+      createdById: req.user!.id,
+      expiresAt: new Date(Date.now() + input.expiresInHours * 60 * 60 * 1000),
+    },
+  });
+  await prisma.auditLog.create({ data: { actorId: req.user!.id, action: 'ACTIVATION_KEY_GENERATED', entity: 'ActivationKey', entityId: record.id, metadata: { expiresInHours: input.expiresInHours } } });
+  req.app.get('io')?.to('admins').emit('admin:invitations', { action: 'created', keyId: record.id, createdAt: record.createdAt });
+  res.status(201).json({ key: record.key, expiresAt: record.expiresAt });
+}));
+
 adminRouter.get('/activation-keys', asyncHandler(async (_req, res) => {
   const keys = await prisma.activationKey.findMany({
     include: { createdBy: { select: { username: true } }, usedBy: { select: { username: true } } },
@@ -43,6 +61,33 @@ adminRouter.get('/activation-keys', asyncHandler(async (_req, res) => {
     take: 200,
   });
   res.json({ keys });
+}));
+
+adminRouter.get('/push-status', asyncHandler(async (_req, res) => {
+  const activeDevices = await prisma.deviceToken.count({ where: { active: true } });
+  res.json({ activeDevices, pushConfigured: isPushConfigured() });
+}));
+
+adminRouter.post('/broadcast', broadcastLimiter, asyncHandler(async (req, res) => {
+  const input = z.object({
+    title: z.string().trim().min(3).max(80),
+    body: z.string().trim().min(3).max(240),
+  }).parse(req.body);
+  const result = await sendBroadcastPush(input);
+  if (!result.configured) {
+    res.status(503).json({ error: 'Push notifications are not configured on the server.', ...result });
+    return;
+  }
+  await prisma.auditLog.create({
+    data: {
+      actorId: req.user!.id,
+      action: 'ADMIN_BROADCAST_SENT',
+      entity: 'Notification',
+      metadata: { title: input.title, body: input.body, sent: result.sent, failed: result.failed, total: result.total },
+    },
+  });
+  req.app.get('io')?.to('admins').emit('admin:notifications', { action: 'broadcast-sent', ...result });
+  res.json({ ok: true, ...result });
 }));
 
 adminRouter.get('/reports', asyncHandler(async (_req, res) => {

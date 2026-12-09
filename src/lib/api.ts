@@ -200,6 +200,18 @@ export interface ApiActivationKey {
   usedBy: { username: string } | null;
 }
 
+export interface ApiPushStatus {
+  activeDevices: number;
+  pushConfigured: boolean;
+}
+
+export interface ApiBroadcastResult {
+  configured: boolean;
+  total: number;
+  sent: number;
+  failed: number;
+}
+
 export interface ApiAdminReport extends Omit<ApiReport, 'voted' | 'votes' | 'comments'> {
   author: { username: string } | null;
   votes: { userId: string }[];
@@ -306,6 +318,9 @@ export const api = {
   updateMemberStatus: (token: string, id: string, status: ApiAdminMember['status']) => apiRequest<{ member: Pick<ApiAdminMember, 'id' | 'username' | 'status'> }>(`/admin/members/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
   adminReports: (token: string) => apiRequest<{ reports: ApiAdminReport[] }>('/admin/reports', {}, token),
   adminKeys: (token: string) => apiRequest<{ keys: ApiActivationKey[] }>('/admin/activation-keys', {}, token),
+  adminCreateActivationKey: (token: string, expiresInHours: number) => apiRequest<{ key: string; expiresAt: string }>('/admin/activation-keys', { method: 'POST', body: JSON.stringify({ expiresInHours }) }, token),
+  adminPushStatus: (token: string) => apiRequest<ApiPushStatus>('/admin/push-status', {}, token),
+  adminBroadcast: (token: string, input: { title: string; body: string }) => apiRequest<ApiBroadcastResult & { ok: boolean }>('/admin/broadcast', { method: 'POST', body: JSON.stringify(input) }, token),
   adminOfficers: (token: string) => apiRequest<{ officers: ApiOfficer[] }>('/admin/officers', {}, token),
   createOfficer: (token: string, input: OfficerInput) => apiRequest<{ officer: ApiOfficer }>('/admin/officers', { method: 'POST', body: JSON.stringify(input) }, token),
   updateOfficer: (token: string, id: string, input: OfficerInput) => apiRequest<{ officer: ApiOfficer }>(`/admin/officers/${id}`, { method: 'PATCH', body: JSON.stringify(input) }, token),
