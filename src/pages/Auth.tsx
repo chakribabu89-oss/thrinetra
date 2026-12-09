@@ -61,6 +61,21 @@ export function LoginPage() {
     if (liveMode) navigate('/app/home', { replace: true });
   }, [liveMode, navigate]);
 
+  if (liveMode) {
+    return (
+      <div className="auth-page auth-exact auth-in-app">
+        <div className="auth-phone">
+          <section className="auth-form-side">
+            <div className="auth-form-wrap">
+              <div className="auth-emblem"><TrinetraMark size={66} /></div>
+              <p className="auth-subtitle">Opening THRINETRA…</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
