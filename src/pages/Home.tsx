@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock3,
   Headphones,
   LocateFixed,
   MapPin,
@@ -17,9 +18,9 @@ import {
   Pencil,
   Plus,
   Settings2,
-  ShieldCheck,
   Siren,
   ThumbsUp,
+  UserRound,
   Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -27,6 +28,7 @@ import { Link } from 'react-router-dom';
 import { RedFlagIcon } from '../components/RedFlagIcon';
 import { Modal, StatusPill } from '../components/UI';
 import { useApp } from '../context/AppContext';
+import type { Shift } from '../data';
 import { useNativeVoiceStatus } from '../useNativeVoiceStatus';
 import { getNativeBridge } from '../native';
 
@@ -44,7 +46,7 @@ const waveFinePrimary = 'M-4 10 C72 43 318 43 394 10';
 const waveFineSecondary = 'M-4 10 C72 35 318 35 394 10';
 
 export default function Home() {
-  const { contacts, reports, settings, startSOS, cancelSOS, emergency, showToast, liveMode } = useApp();
+  const { user, updateUser, contacts, reports, settings, startSOS, cancelSOS, emergency, showToast, liveMode } = useApp();
   const nativeVoice = useNativeVoiceStatus();
   const reduceMotion = useReducedMotion();
   const waveTransition = reduceMotion
@@ -56,6 +58,7 @@ export default function Home() {
   const [sosOpen, setSosOpen] = useState(false);
   const [countdown, setCountdown] = useState(3);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [savingShift, setSavingShift] = useState(false);
   const started = useRef(false);
   const featured = reports[0];
 
@@ -82,6 +85,19 @@ export default function Home() {
   const closeSOS = () => {
     if (emergency.active) cancelSOS();
     setSosOpen(false);
+  };
+
+  const changeShift = async (shift: Shift) => {
+    if (savingShift || shift === user.shift) return;
+    setSavingShift(true);
+    try {
+      await updateUser({ shift });
+      showToast(`Shift updated to ${shift}. Nearby matching now uses this shift.`);
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : 'Could not update your shift. Please retry.');
+    } finally {
+      setSavingShift(false);
+    }
   };
 
   return (
@@ -124,26 +140,40 @@ export default function Home() {
       </section>
 
       <section className="home-sos-row">
-        <Link to="/app/commands" className={`home-status-card home-voice-card ${voiceActive ? 'is-active' : ''}`}>
-          <span className="home-status-icon"><Mic size={22} /></span>
-          <span className="home-status-copy"><strong>Voice<br />Command</strong><small>{voiceActive ? 'Active' : nativeVoice.isNative && nativeVoice.active ? 'Starting' : 'Paused'}</small></span>
-          <span className="home-status-wave"><i /><i /><i /><i /></span>
+        <Link to="/app/profile" className="home-status-card home-profile-card" aria-label={`Open profile for ${user.username}`}>
+          <span className="home-status-icon"><UserRound size={22} /></span>
+          <span className="home-status-copy"><strong>{user.username}</strong><small>{user.line}</small></span>
+          <ChevronRight className="home-status-chevron" size={13} />
         </Link>
 
         <div className="home-sos-center">
-          <button className="home-sos-button" onClick={() => setSosOpen(true)} aria-label="Activate emergency SOS">
-            <span className="home-sos-siren"><Siren size={27} /></span>
-            <strong>SOS</strong>
-            <small>Tap or Shout</small>
+          <button className="home-sos-button" type="button" onClick={() => setSosOpen(true)} aria-label="Activate emergency SOS">
+            <img src="/assets/sos-button-reference.png" alt="" draggable={false} />
           </button>
           <div className="home-sos-command"><strong>“{voiceLabel}”</strong></div>
         </div>
 
-        <button className="home-status-card home-location-card" onClick={() => setLocationOpen(true)}>
-          <span className="home-status-icon"><MapPin size={22} /></span>
-          <span className="home-status-copy"><strong>Location</strong><small>Ready</small></span>
-          <span className="home-location-check"><Check size={12} strokeWidth={3} /></span>
-        </button>
+        <div className="home-status-card home-shift-card">
+          <div className="home-shift-heading">
+            <span className="home-status-icon"><Clock3 size={20} /></span>
+            <span className="home-status-copy"><strong>Shift</strong><small>{savingShift ? 'Saving…' : 'A, B, C'}</small></span>
+          </div>
+          <div className="home-shift-options" role="group" aria-label="Select shift">
+            {(['A Shift', 'B Shift', 'C Shift'] as Shift[]).map((shift) => (
+              <button
+                type="button"
+                key={shift}
+                className={user.shift === shift ? 'active' : ''}
+                disabled={savingShift}
+                onClick={() => void changeShift(shift)}
+                aria-label={`Switch to ${shift}`}
+                aria-pressed={user.shift === shift}
+              >
+                {shift[0]}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="home-quick-actions" aria-label="Quick actions">
@@ -165,10 +195,10 @@ export default function Home() {
           <small>(Misbehavior)</small>
           <ArrowRight size={13} />
         </Link>
-        <Link to="/app/settings" className="home-quick-action">
-          <span className="home-quick-icon"><ShieldCheck size={23} /></span>
-          <strong>Safety<br />Settings</strong>
-          <small>&nbsp;</small>
+        <Link to="/app/nearby" className="home-quick-action home-quick-nearby">
+          <span className="home-quick-icon home-nearby-icon"><Users size={21} /><MapPin size={11} /></span>
+          <strong>Nearby<br />Friends</strong>
+          <small>Manage Friends</small>
           <ArrowRight size={13} />
         </Link>
       </section>

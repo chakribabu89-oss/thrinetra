@@ -97,10 +97,10 @@
 /* SOS and readiness row */
 .home-sos-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
   align-items: center;
   gap: 4px;
-  min-height: 138px;
+  min-height: 146px;
   padding-top: 3px;
 }
 
@@ -146,125 +146,104 @@
 }
 .home-status-copy small { color: #aebfd5; font-size: 8.6px; line-height: 1; font-weight: 650; }
 
-.home-voice-card.is-active {
-  border-color: rgba(212, 175, 55, .62);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .08),
-    0 9px 20px rgba(0, 0, 0, .24),
-    0 0 21px rgba(212, 175, 55, .07);
+.home-profile-card { border-color: rgba(212, 175, 55, .48); }
+.home-profile-card .home-status-copy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 10.4px;
 }
-
-.home-status-wave {
-  position: absolute;
-  left: 9px;
-  bottom: 5px;
-  height: 10px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.home-status-wave i {
-  width: 2px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--home-gold);
-  box-shadow: 0 0 5px rgba(212, 175, 55, .38);
-}
-.home-status-wave i:nth-child(2) { height: 9px; }
-.home-status-wave i:nth-child(3) { height: 6px; }
-.home-status-wave i:nth-child(4) { height: 3px; }
-
-.home-location-card { border-color: rgba(34, 197, 94, .44); }
-.home-location-card .home-status-icon { color: #82e9ae; }
-.home-location-check {
+.home-profile-card .home-status-copy small { color: #ff9aa3; font-weight: 800; }
+.home-status-chevron {
   position: absolute;
   top: 6px;
-  right: 6px;
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #052e16;
-  background: linear-gradient(145deg, #8bf0b4, #36c875);
-  box-shadow: 0 0 11px rgba(54, 200, 117, .34);
+  right: 5px;
+  color: rgba(244, 220, 141, .72);
 }
+
+.home-shift-card {
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 6px;
+}
+.home-shift-heading {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.home-shift-heading .home-status-icon { width: 24px; height: 24px; }
+.home-shift-heading .home-status-copy { gap: 2px; }
+.home-shift-heading .home-status-copy strong { font-size: 9.8px; }
+.home-shift-heading .home-status-copy small { font-size: 7.4px; }
+.home-shift-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.home-shift-options button {
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(212, 175, 55, .26);
+  border-radius: 7px;
+  color: #d9e4f2;
+  background: rgba(255, 255, 255, .045);
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 900;
+}
+.home-shift-options button.active {
+  border-color: rgba(244, 220, 141, .82);
+  color: #2b2105;
+  background: linear-gradient(145deg, #f4dc8d, #c79d2c);
+  box-shadow: 0 0 10px rgba(212, 175, 55, .24), inset 0 1px 0 rgba(255, 255, 255, .42);
+}
+.home-shift-options button:disabled { cursor: wait; opacity: .58; }
 
 .home-sos-center { display: flex; flex-direction: column; align-items: center; }
 .home-sos-button {
   position: relative;
-  width: 120px;
-  height: 120px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid rgba(255, 255, 255, .88);
+  width: 132px;
+  height: 132px;
+  display: block;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  color: #fff;
-  background:
-    radial-gradient(circle at 35% 20%, rgba(255, 255, 255, .34), transparent 25%),
-    radial-gradient(circle at 50% 40%, #ff6877 0%, #f03a4c 40%, #c9162e 74%, #8e0f22 100%);
-  box-shadow:
-    0 0 0 4px rgba(255, 255, 255, .12),
-    0 0 0 9px rgba(255, 55, 55, .22),
-    0 0 38px rgba(255, 45, 45, .64),
-    0 15px 27px rgba(0, 0, 0, .46),
-    inset 0 3px 12px rgba(255, 255, 255, .3),
-    inset 0 -9px 18px rgba(105, 0, 20, .36);
-  transition: transform .18s ease, box-shadow .18s ease;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .34));
+  transition: transform .18s ease, filter .18s ease;
 }
-
-.home-sos-button::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border: 1px solid rgba(255, 92, 92, .38);
-  border-radius: 50%;
-  animation: home-sos-pulse 3.2s ease-out infinite;
-}
-
-.home-sos-button::after {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1px solid rgba(255, 255, 255, .2);
-  border-radius: 50%;
+.home-sos-button img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
   pointer-events: none;
+  user-select: none;
 }
-
 .home-sos-button:hover {
   transform: scale(1.025);
-  box-shadow:
-    0 0 0 4px rgba(255, 255, 255, .15),
-    0 0 0 10px rgba(255, 55, 55, .24),
-    0 0 46px rgba(255, 45, 45, .72),
-    0 17px 30px rgba(0, 0, 0, .48),
-    inset 0 3px 12px rgba(255, 255, 255, .32),
-    inset 0 -9px 18px rgba(105, 0, 20, .36);
+  filter: drop-shadow(0 9px 15px rgba(0, 0, 0, .4));
 }
 .home-sos-button:active { transform: scale(.97); }
-.home-sos-siren { margin-bottom: 2px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .28)); }
-.home-sos-button strong {
-  font-size: 32px;
-  line-height: 1;
-  letter-spacing: -.045em;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, .22);
-}
-.home-sos-button small { margin-top: 4px; font-size: 10.2px; line-height: 1; font-weight: 800; opacity: .96; }
+.home-sos-button:focus-visible { outline: 2px solid rgba(255, 255, 255, .92); outline-offset: 3px; }
 .home-sos-command {
-  margin-top: 11px;
+  margin-top: 9px;
   color: #ffd2d6;
   font-size: 11.2px;
   line-height: 1;
   font-weight: 850;
   letter-spacing: .005em;
   text-shadow: 0 0 11px rgba(255, 77, 77, .24);
-}
-
-@keyframes home-sos-pulse {
-  0% { transform: scale(.95); opacity: .78; }
-  75%, 100% { transform: scale(1.08); opacity: 0; }
 }
 
 /* Four quick actions */
@@ -317,6 +296,18 @@
     radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .14), transparent 44%),
     linear-gradient(145deg, rgba(255, 59, 48, .28), rgba(255, 59, 48, .08));
   filter: drop-shadow(0 0 6px rgba(255, 45, 45, .28));
+}
+.home-nearby-icon { position: relative; color: var(--home-gold-light); }
+.home-nearby-icon > svg:first-child { transform: translate(-1px, -1px); }
+.home-nearby-icon > svg:last-child {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px;
+  border-radius: 50%;
+  color: #10233d;
+  background: var(--home-gold-light);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, .16);
 }
 
 .home-quick-action strong {
@@ -632,15 +623,21 @@
 @media (max-width: 380px) {
   .home-exact { padding-inline: 9px; }
   .home-hero-banner { width: calc(100% + 18px); margin-inline: -9px; }
-  .home-sos-row { grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); min-height: 134px; }
-  .home-sos-button { width: 110px; height: 110px; }
-  .home-sos-button strong { font-size: 29px; }
-  .home-sos-button small { font-size: 9.4px; }
+  .home-sos-row { grid-template-columns: minmax(0, 1fr) 124px minmax(0, 1fr); min-height: 136px; }
+  .home-sos-button { width: 122px; height: 122px; }
   .home-sos-command { font-size: 10.4px; }
   .home-status-card { grid-template-columns: 25px minmax(0, 1fr); padding-inline: 5px; }
   .home-status-icon { width: 25px; }
   .home-status-copy strong { font-size: 9.2px; }
   .home-status-copy small { font-size: 7.8px; }
+  .home-profile-card .home-status-copy strong { font-size: 9.4px; }
+  .home-shift-card { padding: 5px 4px; gap: 4px; }
+  .home-shift-heading { grid-template-columns: 20px minmax(0, 1fr); gap: 3px; }
+  .home-shift-heading .home-status-icon { width: 20px; height: 20px; }
+  .home-shift-heading .home-status-copy strong { font-size: 8.8px; }
+  .home-shift-heading .home-status-copy small { font-size: 6.8px; }
+  .home-shift-options { gap: 2px; }
+  .home-shift-options button { height: 24px; font-size: 8.4px; }
   .home-quick-action strong { font-size: 8.8px; }
   .home-quick-action small { font-size: 7.2px; }
   .home-trusted-heading h2 { font-size: 14px; }
