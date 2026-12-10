@@ -122,19 +122,19 @@ Health check:
 Render will provide a URL such as:
 
 ```text
-https://thrinetra.onrender.com
+https://thrinetra-migw.onrender.com
 ```
 
 Member website:
 
 ```text
-https://thrinetra.onrender.com
+https://thrinetra-migw.onrender.com
 ```
 
 Admin login:
 
 ```text
-https://thrinetra.onrender.com/admin/login
+https://thrinetra-migw.onrender.com/admin/login
 ```
 
 Admin username:

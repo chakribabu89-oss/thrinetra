@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     private var failedMainFrame = false
     private var webMicrophoneStatus = "NOT_REQUESTED"
 
-    private val websiteUrl = "https://thrinetra.onrender.com/login?source=app"
+    private val websiteUrl = "https://thrinetra-migw.onrender.com/login?source=app"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
                 val originHost = request.origin.host?.lowercase()
                 val resources = request.resources.joinToString(",")
                 webMicrophoneStatus = "REQUESTED origin=$originHost resources=$resources"
-                if (originHost !in setOf("thrinetra.onrender.com", "localhost", "127.0.0.1")) {
+                if (originHost !in setOf("thrinetra-migw.onrender.com", "localhost", "127.0.0.1")) {
                     webMicrophoneStatus = "DENIED_ORIGIN origin=$originHost"
                     request.deny()
                     return
@@ -486,7 +486,7 @@ class MainActivity : Activity() {
         val scheme = uri.scheme?.lowercase() ?: return false
         if (scheme == "http" || scheme == "https") {
             val host = uri.host
-            if (host == "thrinetra.onrender.com" || host == "localhost" || host == "127.0.0.1") {
+            if (host == "thrinetra-migw.onrender.com" || host == "localhost" || host == "127.0.0.1") {
                 return false
             }
         }
